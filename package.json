@@ -39,7 +39,7 @@
       },
       {
         "command": "glossTranscriber.exportWordText",
-        "title": "Gloss Transcriber: Export for Word (14pt 3-Line Format)"
+        "title": "Gloss Transcriber: Export to Plain Text (Aligned Interlinear)"
       },
       {
         "command": "glossTranscriber.exportLatex",

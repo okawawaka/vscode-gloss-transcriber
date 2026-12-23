@@ -172,19 +172,26 @@ export function exportToMarkdown(doc: GlossDocument, options: ExportOptions = {}
 /**
  * Exports a GlossDocument to LaTeX (gb4e or expex).
  */
-export function exportToLatex(doc: GlossDocument, style: 'gb4e' | 'expex' = 'gb4e'): string {
+export function exportToLatex(
+  doc: GlossDocument,
+  style: 'gb4e' | 'expex' = 'gb4e',
+  options: ExportOptions = {}
+): string {
   const lines: string[] = [`% ${doc.title || 'Interlinear Gloss'} (${style})`, ''];
 
   for (const entry of doc.entries) {
     const line1 = entry.tokens.map((t) => t.surface || '~').join(' ');
-    const line2 = entry.tokens.map((t) => t.gloss || '~').join(' ');
+    const line2 = options.blankGloss
+      ? ''
+      : entry.tokens.map((t) => t.gloss || '~').join(' ');
+    const trans = options.blankGloss ? '' : entry.translation;
 
     if (style === 'expex') {
       lines.push('\\ex');
       lines.push('\\begingl');
       lines.push(`\\gla ${line1} //`);
       lines.push(`\\glb ${line2} //`);
-      lines.push(`\\glft \`${entry.translation}' //`);
+      lines.push(`\\glft \`${trans}' //`);
       lines.push('\\endgl');
       lines.push('\\xe');
     } else {
@@ -192,7 +199,7 @@ export function exportToLatex(doc: GlossDocument, style: 'gb4e' | 'expex' = 'gb4
       lines.push(`  \\ex`);
       lines.push(`  \\gll ${line1} \\\\`);
       lines.push(`       ${line2} \\\\`);
-      lines.push(`  \\glt \`${entry.translation}'`);
+      lines.push(`  \\glt \`${trans}'`);
       lines.push('\\end{exe}');
     }
     lines.push('');

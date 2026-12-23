@@ -186,29 +186,23 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
         }
         case 'exportFile': {
           const parsed = parseGlossDocument(document.getText());
+          const blankGloss = Boolean(msg.sourceOnly);
           let content = '';
           let language = 'plaintext';
           switch (msg.format) {
-            case 'word':
-              content = exportToWordText(parsed, { blankGloss: false });
-              break;
-            case 'wordBlank':
-              content = exportToWordText(parsed, { blankGloss: true });
+            case 'text':
+              content = exportToWordText(parsed, { blankGloss });
               break;
             case 'markdown':
-              content = exportToMarkdown(parsed, { blankGloss: false });
-              language = 'markdown';
-              break;
-            case 'markdownBlank':
-              content = exportToMarkdown(parsed, { blankGloss: true });
+              content = exportToMarkdown(parsed, { blankGloss });
               language = 'markdown';
               break;
             case 'latexGb4e':
-              content = exportToLatex(parsed, 'gb4e');
+              content = exportToLatex(parsed, 'gb4e', { blankGloss });
               language = 'latex';
               break;
             case 'latexExpex':
-              content = exportToLatex(parsed, 'expex');
+              content = exportToLatex(parsed, 'expex', { blankGloss });
               language = 'latex';
               break;
           }
@@ -283,13 +277,14 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
       <button id="btnAddEntry" class="btn btn-primary">＋ 文を追加</button>
       <span class="spacer"></span>
       <select id="exportFormat" class="input-field select-sm">
-        <option value="word">Word貼り付け用 (3行揃い)</option>
-        <option value="wordBlank">Word貼り付け用 (2・3行目空欄)</option>
-        <option value="markdown">Markdown形式</option>
-        <option value="markdownBlank">Markdown形式 (2・3行目空欄)</option>
+        <option value="text">プレーンテキスト</option>
+        <option value="markdown">Markdown</option>
         <option value="latexGb4e">LaTeX (gb4e)</option>
         <option value="latexExpex">LaTeX (expex)</option>
       </select>
+      <label class="toggle-chip" title="グロスと訳を空欄にして原語のみ出力する">
+        <input id="exportSourceOnly" type="checkbox" /> 原語のみ出力
+      </label>
       <button id="btnExport" class="btn">エクスポート</button>
     </div>
   </header>

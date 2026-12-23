@@ -432,7 +432,8 @@
 
   document.getElementById('btnExport').addEventListener('click', () => {
     const format = document.getElementById('exportFormat').value;
-    vscode.postMessage({ type: 'exportFile', format });
+    const sourceOnly = document.getElementById('exportSourceOnly').checked;
+    vscode.postMessage({ type: 'exportFile', format, sourceOnly });
   });
 
   window.addEventListener('keydown', (e) => {

@@ -91,4 +91,7 @@ test('exportToMarkdown and exportToLatex generate valid blocks', () => {
 
   const expex = exportToLatex(doc, 'expex');
   assert.match(expex, /\\gla dio pəgi \/\//);
+
+  const expexBlank = exportToLatex(doc, 'expex', { blankGloss: true });
+  assert.match(expexBlank, /\\glb  \/\//);
 });
