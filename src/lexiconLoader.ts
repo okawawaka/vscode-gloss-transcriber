@@ -1,10 +1,8 @@
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { LexiconItem } from './types';
 
-export function loadLexicon(extensionPath: string): LexiconItem[] {
-  const lexiconPath = path.join(extensionPath, 'media', 'jambi-lexicon.json');
-  if (!fs.existsSync(lexiconPath)) {
+export function loadLexiconFromPath(lexiconPath: string): LexiconItem[] {
+  if (!lexiconPath || !fs.existsSync(lexiconPath)) {
     return [];
   }
   try {

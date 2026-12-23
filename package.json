@@ -45,7 +45,25 @@
         "command": "glossTranscriber.exportLatex",
         "title": "Gloss Transcriber: Export to LaTeX (gb4e / expex)"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Gloss Transcriber",
+      "properties": {
+        "glossTranscriber.ipaSymbols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": ["ʔ", "ə", "ŋ", "ɲ", "ʃ", "tʃ", "dʒ", "ː"],
+          "description": "IPAキーボードに表示する記号のリスト（自由に追加・並び替え可能）"
+        },
+        "glossTranscriber.lexiconPath": {
+          "type": "string",
+          "default": "",
+          "description": "グロス補完に使用する外部辞書JSONファイルのパス（任意）"
+        }
+      }
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",

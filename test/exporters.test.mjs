@@ -3,11 +3,18 @@ import assert from 'node:assert/strict';
 import {
   convertAsciiToIpa,
   tokenizeSource,
+  createEmptyDocument,
   parseGlossDocument,
   exportToWordText,
   exportToMarkdown,
   exportToLatex
 } from '../out/src/exporters.js';
+
+test('createEmptyDocument is language-neutral', () => {
+  const doc = createEmptyDocument();
+  assert.equal(doc.language, '');
+  assert.equal(doc.title, '');
+});
 
 test('convertAsciiToIpa converts shorthand to IPA', () => {
   assert.equal(convertAsciiToIpa('?a@ng'), 'ʔaəŋ');

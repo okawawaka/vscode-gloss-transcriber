@@ -37,11 +37,11 @@ export function tokenizeSource(source: string): string[] {
 /**
  * Creates a default empty GlossDocument.
  */
-export function createEmptyDocument(title = '無題の文字起こし'): GlossDocument {
+export function createEmptyDocument(title = ''): GlossDocument {
   return {
     version: 1,
     title,
-    language: 'Jambi Malay',
+    language: '',
     audioPath: '',
     entries: [
       {
@@ -80,8 +80,8 @@ export function parseGlossDocument(rawText: string): GlossDocument {
 
   return {
     version: typeof parsed.version === 'number' ? parsed.version : 1,
-    title: String(parsed.title ?? '無題の文字起こし'),
-    language: String(parsed.language ?? 'Jambi Malay'),
+    title: String(parsed.title ?? ''),
+    language: String(parsed.language ?? ''),
     audioPath: parsed.audioPath ? String(parsed.audioPath) : '',
     entries
   };

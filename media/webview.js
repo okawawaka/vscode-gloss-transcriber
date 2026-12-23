@@ -3,11 +3,6 @@
   // @ts-ignore
   const vscode = acquireVsCodeApi();
 
-  const IPA_CHARS = [
-    'ʔ', 'ə', 'ɛ', 'ɔ', 'ɪ', 'ʊ', 'ɲ', 'ŋ', 'ɾ', 'ɹ',
-    'ʃ', 'tʃ', 'dʒ', 'ɕ', '̚', 'ː', '-', '='
-  ];
-
   const ASCII_TO_IPA = [
     [/ng/g, 'ŋ'],
     [/ny/g, 'ɲ'],
@@ -31,22 +26,26 @@
   let docState = {
     version: 1,
     title: '',
-    language: 'Jambi Malay',
+    language: '',
     audioPath: '',
     entries: []
   };
+  let ipaSymbols = [];
   let lexicon = [];
   let activeInput = null;
   let saveTimer = null;
 
   const docTitleEl = document.getElementById('docTitle');
   const docLangEl = document.getElementById('docLanguage');
-  const toggle14ptEl = document.getElementById('toggle14pt');
   const toggleIpaEl = document.getElementById('toggleIpa');
   const audioPlayer = document.getElementById('audioPlayer');
+  const audioControlsEl = document.getElementById('audioControls');
+  const btnPickAudioEl = document.getElementById('btnPickAudio');
   const audioFileNameEl = document.getElementById('audioFileName');
   const entriesContainer = document.getElementById('entriesContainer');
   const ipaPaletteEl = document.getElementById('ipaPalette');
+  const ipaConfigPanelEl = document.getElementById('ipaConfigPanel');
+  const ipaConfigInputEl = document.getElementById('ipaConfigInput');
   const lexiconPopupEl = document.getElementById('lexiconPopup');
 
   function scheduleSave() {
@@ -58,17 +57,43 @@
     }, 150);
   }
 
+  function updateAudioUi(audioPath, audioUri) {
+    if (audioPath && audioUri) {
+      audioFileNameEl.textContent = audioPath;
+      btnPickAudioEl.textContent = '音声を変更';
+      btnPickAudioEl.classList.remove('btn-primary');
+      audioControlsEl.classList.remove('hidden');
+      audioPlayer.src = audioUri;
+    } else {
+      audioFileNameEl.textContent = '音声ファイルが選択されていません';
+      btnPickAudioEl.textContent = '音声ファイルを開く';
+      btnPickAudioEl.classList.add('btn-primary');
+      audioControlsEl.classList.add('hidden');
+      audioPlayer.removeAttribute('src');
+    }
+  }
+
   function renderIpaPalette() {
     ipaPaletteEl.innerHTML = '';
-    for (const ch of IPA_CHARS) {
+    if (!ipaSymbols || ipaSymbols.length === 0) {
+      const hint = document.createElement('span');
+      hint.className = 'ipa-empty-hint';
+      hint.textContent = '登録されたIPA記号はありません（「IPA登録・編集」から追加できます）';
+      ipaPaletteEl.appendChild(hint);
+      return;
+    }
+
+    for (const ch of ipaSymbols) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ipa-btn';
       btn.textContent = ch;
-      btn.title = `挿入: ${ch}`;
+      btn.title = ch;
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
-        if (!activeInput) return;
+        if (!activeInput) {
+          return;
+        }
         const start = activeInput.selectionStart ?? activeInput.value.length;
         const end = activeInput.selectionEnd ?? activeInput.value.length;
         const val = activeInput.value;
@@ -190,16 +215,6 @@
       });
       header.appendChild(btnPlaySeg);
 
-      const btnAddToken = document.createElement('button');
-      btnAddToken.className = 'btn btn-sm';
-      btnAddToken.textContent = '＋ 語追加';
-      btnAddToken.addEventListener('click', () => {
-        entry.tokens.push({ surface: '', gloss: '' });
-        renderEntries();
-        scheduleSave();
-      });
-      header.appendChild(btnAddToken);
-
       const spacer = document.createElement('span');
       spacer.className = 'spacer';
       header.appendChild(spacer);
@@ -279,7 +294,7 @@
           const delTok = document.createElement('button');
           delTok.className = 'btn btn-sm';
           delTok.textContent = '×';
-          delTok.title = '語を削除';
+          delTok.title = '削除';
           delTok.addEventListener('click', () => {
             entry.tokens.splice(tokenIdx, 1);
             renderEntries();
@@ -294,12 +309,29 @@
         grid.appendChild(col);
       });
 
+      const addTokenBtn = document.createElement('button');
+      addTokenBtn.type = 'button';
+      addTokenBtn.className = 'btn-add-token';
+      addTokenBtn.textContent = '＋ 語を追加';
+      addTokenBtn.addEventListener('click', () => {
+        entry.tokens.push({ surface: '', gloss: '' });
+        renderEntries();
+        scheduleSave();
+        const cardEl = entriesContainer.children[entryIdx];
+        const inputs = cardEl?.querySelectorAll('.token-surface');
+        inputs?.[inputs.length - 1]?.focus();
+      });
+      grid.appendChild(addTokenBtn);
+
       card.appendChild(grid);
+
+      const linesBox = document.createElement('div');
+      linesBox.className = 'entry-lines';
 
       const transInput = document.createElement('input');
       transInput.type = 'text';
       transInput.className = 'translation-input';
-      transInput.placeholder = '3行目：文の訳（日本語訳）';
+      transInput.placeholder = '訳';
       transInput.value = entry.translation || '';
       transInput.addEventListener('focus', () => {
         activeInput = transInput;
@@ -308,19 +340,23 @@
         entry.translation = transInput.value;
         scheduleSave();
       });
-      card.appendChild(transInput);
+      linesBox.appendChild(transInput);
 
       const notesInput = document.createElement('input');
       notesInput.type = 'text';
       notesInput.className = 'notes-input';
-      notesInput.placeholder = 'メモ・要確認事項（任意）';
+      notesInput.placeholder = 'メモ';
       notesInput.value = entry.notes || '';
+      notesInput.addEventListener('focus', () => {
+        activeInput = notesInput;
+      });
       notesInput.addEventListener('input', () => {
         entry.notes = notesInput.value;
         scheduleSave();
       });
-      card.appendChild(notesInput);
+      linesBox.appendChild(notesInput);
 
+      card.appendChild(linesBox);
       entriesContainer.appendChild(card);
     });
   }
@@ -335,12 +371,32 @@
     scheduleSave();
   });
 
-  toggle14ptEl.addEventListener('change', () => {
-    entriesContainer.classList.toggle('size-14pt', toggle14ptEl.checked);
+  btnPickAudioEl.addEventListener('click', () => {
+    vscode.postMessage({ type: 'pickAudioFile' });
   });
 
-  document.getElementById('btnPickAudio').addEventListener('click', () => {
-    vscode.postMessage({ type: 'pickAudioFile' });
+  document.getElementById('btnPickLexicon').addEventListener('click', () => {
+    vscode.postMessage({ type: 'pickLexiconFile' });
+  });
+
+  document.getElementById('btnToggleIpaConfig').addEventListener('click', () => {
+    ipaConfigInputEl.value = ipaSymbols.join(' ');
+    ipaConfigPanelEl.classList.toggle('hidden');
+  });
+
+  document.getElementById('btnCancelIpaConfig').addEventListener('click', () => {
+    ipaConfigPanelEl.classList.add('hidden');
+  });
+
+  document.getElementById('btnSaveIpaConfig').addEventListener('click', () => {
+    const nextSymbols = ipaConfigInputEl.value
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    ipaSymbols = nextSymbols;
+    renderIpaPalette();
+    ipaConfigPanelEl.classList.add('hidden');
+    vscode.postMessage({ type: 'saveIpaSymbols', symbols: nextSymbols });
   });
 
   document.getElementById('btnPlayPause').addEventListener('click', () => {
@@ -400,23 +456,22 @@
     const msg = event.data;
     if (msg.type === 'loadDocument') {
       docState = msg.document;
-      lexicon = msg.lexicon || [];
+      ipaSymbols = Array.isArray(msg.ipaSymbols) ? msg.ipaSymbols : [];
+      lexicon = Array.isArray(msg.lexicon) ? msg.lexicon : [];
       docTitleEl.value = docState.title || '';
       docLangEl.value = docState.language || '';
-      audioFileNameEl.textContent = docState.audioPath || '未選択';
-      if (msg.audioUri) {
-        audioPlayer.src = msg.audioUri;
-      }
+      updateAudioUi(docState.audioPath, msg.audioUri);
+      renderIpaPalette();
       renderEntries();
+    } else if (msg.type === 'configUpdated') {
+      ipaSymbols = Array.isArray(msg.ipaSymbols) ? msg.ipaSymbols : [];
+      lexicon = Array.isArray(msg.lexicon) ? msg.lexicon : [];
+      renderIpaPalette();
     } else if (msg.type === 'audioUpdated') {
       docState.audioPath = msg.audioPath;
-      audioFileNameEl.textContent = msg.audioPath || '未選択';
-      if (msg.audioUri) {
-        audioPlayer.src = msg.audioUri;
-      }
+      updateAudioUi(msg.audioPath, msg.audioUri);
     }
   });
 
-  renderIpaPalette();
   vscode.postMessage({ type: 'ready' });
 })();

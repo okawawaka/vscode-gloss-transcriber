@@ -7,7 +7,7 @@ import {
   exportToWordText,
   parseGlossDocument
 } from './exporters';
-import { loadLexicon } from './lexiconLoader';
+import { loadLexiconFromPath } from './lexiconLoader';
 import { GlossDocument } from './types';
 
 export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
@@ -34,8 +34,21 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
 
     webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview);
 
-    const lexicon = loadLexicon(this.context.extensionPath);
     let lastWrittenText = '';
+
+    const getConfigValues = () => {
+      const config = vscode.workspace.getConfiguration('glossTranscriber');
+      const ipaSymbols = config.get<string[]>('ipaSymbols', [
+        'ʔ', 'ə', 'ŋ', 'ɲ', 'ʃ', 'tʃ', 'dʒ', 'ː'
+      ]);
+      const lexiconPath = config.get<string>('lexiconPath', '');
+      const resolvedLexiconPath =
+        lexiconPath && !path.isAbsolute(lexiconPath)
+          ? path.resolve(docDir, lexiconPath)
+          : lexiconPath;
+      const lexicon = loadLexiconFromPath(resolvedLexiconPath);
+      return { ipaSymbols, lexicon };
+    };
 
     const resolveAudioUri = (audioPath?: string): string => {
       if (!audioPath) {
@@ -50,10 +63,12 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
     const postDocumentToWebview = () => {
       try {
         const parsed = parseGlossDocument(document.getText());
+        const { ipaSymbols, lexicon } = getConfigValues();
         webviewPanel.webview.postMessage({
           type: 'loadDocument',
           document: parsed,
           audioUri: resolveAudioUri(parsed.audioPath),
+          ipaSymbols,
           lexicon
         });
       } catch (err) {
@@ -74,8 +89,20 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
       postDocumentToWebview();
     });
 
+    const changeConfigSub = vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('glossTranscriber')) {
+        const { ipaSymbols, lexicon } = getConfigValues();
+        webviewPanel.webview.postMessage({
+          type: 'configUpdated',
+          ipaSymbols,
+          lexicon
+        });
+      }
+    });
+
     webviewPanel.onDidDispose(() => {
       changeDocSub.dispose();
+      changeConfigSub.dispose();
     });
 
     webviewPanel.webview.onDidReceiveMessage(async (msg) => {
@@ -100,6 +127,32 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
           await vscode.workspace.applyEdit(edit);
           break;
         }
+        case 'saveIpaSymbols': {
+          const symbols = Array.isArray(msg.symbols)
+            ? msg.symbols.map((s: unknown) => String(s).trim()).filter(Boolean)
+            : [];
+          const config = vscode.workspace.getConfiguration('glossTranscriber');
+          await config.update('ipaSymbols', symbols, vscode.ConfigurationTarget.Global);
+          break;
+        }
+        case 'pickLexiconFile': {
+          const picked = await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            defaultUri: vscode.Uri.file(docDir),
+            filters: { JSON: ['json'] },
+            openLabel: '辞書JSONを選択'
+          });
+          if (!picked || picked.length === 0) {
+            return;
+          }
+          const config = vscode.workspace.getConfiguration('glossTranscriber');
+          await config.update(
+            'lexiconPath',
+            picked[0].fsPath,
+            vscode.ConfigurationTarget.Global
+          );
+          break;
+        }
         case 'pickAudioFile': {
           const picked = await vscode.window.showOpenDialog({
             canSelectMany: false,
@@ -107,7 +160,7 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
             filters: {
               Audio: ['wav', 'mp3', 'm4a', 'ogg', 'flac']
             },
-            openLabel: '音声ファイルを選択'
+            openLabel: '音声ファイルを開く'
           });
           if (!picked || picked.length === 0) {
             return;
@@ -188,36 +241,48 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
 <body>
   <header class="toolbar">
     <div class="toolbar-row">
-      <input id="docTitle" class="title-input" type="text" placeholder="タイトル (例: story.wav 文字起こし)" />
-      <input id="docLanguage" class="lang-input" type="text" placeholder="言語名" />
-      <label class="toggle-chip" title="14pt相当のサイズで表示">
-        <input id="toggle14pt" type="checkbox" checked /> 14pt表示
+      <input id="docTitle" class="input-field title-input" type="text" placeholder="タイトル" />
+      <input id="docLanguage" class="input-field lang-input" type="text" placeholder="言語" />
+      <label class="toggle-chip" title="ASCII記号をIPAに変換 (?→ʔ, @→ə, ng→ŋ, ny→ɲ, '→̚)">
+        <input id="toggleIpa" type="checkbox" /> ASCII→IPA変換
       </label>
-      <label class="toggle-chip" title="ASCII記号を自動でIPAに変換 (?→ʔ, @→ə, ng→ŋ, ny→ɲ, '→̚)">
-        <input id="toggleIpa" type="checkbox" checked /> ASCII→IPA変換
-      </label>
+      <button id="btnPickLexicon" class="btn" title="外部辞書JSONを読み込む">辞書設定</button>
     </div>
 
-    <div class="toolbar-row audio-bar">
-      <button id="btnPickAudio" class="btn">音声を選択 (.wav)</button>
-      <span id="audioFileName" class="audio-name">未選択</span>
-      <audio id="audioPlayer" controls></audio>
-      <button id="btnRewind" class="btn btn-sm" title="Ctrl+←">↺ 2秒戻す</button>
-      <button id="btnPlayPause" class="btn btn-sm" title="Ctrl+Space">▶/⏸</button>
-      <button id="btnForward" class="btn btn-sm" title="Ctrl+→">2秒進める ↻</button>
-      <select id="playbackRate" class="select-sm" title="再生速度">
-        <option value="0.5">0.5x</option>
-        <option value="0.75">0.75x</option>
-        <option value="1" selected>1.0x</option>
-      </select>
+    <div id="audioCard" class="audio-card">
+      <div class="audio-card-main">
+        <button id="btnPickAudio" class="btn btn-primary">音声ファイルを開く</button>
+        <span id="audioFileName" class="audio-name">音声ファイルが選択されていません</span>
+      </div>
+      <div id="audioControls" class="audio-controls hidden">
+        <audio id="audioPlayer" controls></audio>
+        <button id="btnRewind" class="btn" title="Ctrl+←">↺ 2秒</button>
+        <button id="btnPlayPause" class="btn" title="Ctrl+Space">▶ / ⏸</button>
+        <button id="btnForward" class="btn" title="Ctrl+→">2秒 ↻</button>
+        <select id="playbackRate" class="input-field select-sm" title="再生速度">
+          <option value="0.5">0.5x</option>
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1.0x</option>
+        </select>
+      </div>
     </div>
 
-    <div class="toolbar-row ipa-bar" id="ipaPalette"></div>
+    <div class="toolbar-row ipa-section">
+      <div class="ipa-bar" id="ipaPalette"></div>
+      <button id="btnToggleIpaConfig" class="btn">IPA登録・編集</button>
+    </div>
+
+    <div id="ipaConfigPanel" class="ipa-config-panel hidden">
+      <span class="ipa-config-label">登録するIPA記号（スペース区切り）:</span>
+      <input id="ipaConfigInput" class="input-field ipa-config-input" type="text" placeholder="例: ʔ ə ŋ ɲ ʃ tʃ dʒ ː" />
+      <button id="btnSaveIpaConfig" class="btn btn-primary">保存</button>
+      <button id="btnCancelIpaConfig" class="btn">閉じる</button>
+    </div>
 
     <div class="toolbar-row export-bar">
       <button id="btnAddEntry" class="btn btn-primary">＋ 文を追加</button>
       <span class="spacer"></span>
-      <select id="exportFormat" class="select-sm">
+      <select id="exportFormat" class="input-field select-sm">
         <option value="word">Word貼り付け用 (3行揃い)</option>
         <option value="wordBlank">Word貼り付け用 (2・3行目空欄)</option>
         <option value="markdown">Markdown形式</option>
@@ -229,7 +294,7 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
     </div>
   </header>
 
-  <main id="entriesContainer" class="entries-container size-14pt"></main>
+  <main id="entriesContainer" class="entries-container"></main>
 
   <div id="lexiconPopup" class="lexicon-popup hidden"></div>
 

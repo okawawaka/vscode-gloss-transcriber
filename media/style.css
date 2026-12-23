@@ -22,7 +22,8 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: 'Doulos SIL', 'Charis SIL', 'Noto Sans Mono', 'Yu Gothic UI', sans-serif;
+  font-family: 'Doulos SIL', 'Charis SIL', 'Gentium Plus', 'Noto Sans Mono', 'Yu Gothic UI', sans-serif;
+  font-size: 14px;
 }
 
 .toolbar {
@@ -31,10 +32,10 @@ body {
   z-index: 20;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
-  padding: 10px 14px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .toolbar-row {
@@ -44,14 +45,29 @@ body {
   gap: 8px;
 }
 
-input[type='text'],
-select {
+.input-field,
+.token-surface,
+.token-gloss,
+.translation-input,
+.notes-input {
   background: var(--input-bg);
   color: var(--input-fg);
   border: 1px solid var(--input-border);
   border-radius: 4px;
-  padding: 4px 8px;
+  padding: 6px 10px;
+  height: 34px;
   font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.input-field:focus,
+.token-surface:focus,
+.token-gloss:focus,
+.translation-input:focus,
+.notes-input:focus {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
 }
 
 .title-input {
@@ -60,15 +76,16 @@ select {
 }
 
 .lang-input {
-  width: 140px;
+  width: 160px;
 }
 
 .toggle-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  padding: 3px 8px;
+  gap: 6px;
+  height: 34px;
+  font-size: 13px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: 4px;
   cursor: pointer;
@@ -79,9 +96,15 @@ select {
   color: var(--btn-fg);
   border: 1px solid transparent;
   border-radius: 4px;
-  padding: 5px 10px;
+  height: 34px;
+  padding: 0 12px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 
 .btn:hover {
@@ -94,41 +117,105 @@ select {
 }
 
 .btn-sm {
-  padding: 3px 7px;
-  font-size: 11px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .btn-danger {
   color: #f48771;
 }
 
-.audio-bar audio {
-  height: 28px;
-  max-width: 280px;
+.audio-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audio-card-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .audio-name {
-  font-size: 12px;
-  opacity: 0.85;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.audio-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.audio-controls audio {
+  height: 34px;
+  flex: 1 1 260px;
+  max-width: 360px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.ipa-section {
+  justify-content: space-between;
 }
 
 .ipa-bar {
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.ipa-empty-hint {
+  font-size: 12px;
+  opacity: 0.7;
 }
 
 .ipa-btn {
   background: var(--card-bg);
   color: var(--fg);
   border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 2px 7px;
+  border-radius: 4px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
   cursor: pointer;
-  font-size: 14px;
-  font-family: 'Doulos SIL', 'Charis SIL', 'Noto Sans', sans-serif;
+  font-size: 15px;
+  font-family: inherit;
 }
 
 .ipa-btn:hover {
   border-color: var(--accent);
+}
+
+.ipa-config-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.ipa-config-label {
+  font-size: 12px;
+}
+
+.ipa-config-input {
+  flex: 1 1 240px;
 }
 
 .spacer {
@@ -142,20 +229,14 @@ select {
   gap: 16px;
 }
 
-.entries-container.size-14pt .token-surface,
-.entries-container.size-14pt .token-gloss,
-.entries-container.size-14pt .translation-input {
-  font-size: 14pt;
-}
-
 .entry-card {
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .entry-header {
@@ -163,60 +244,77 @@ select {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
 }
 
 .entry-number {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   min-width: 28px;
 }
 
 .time-badge {
   opacity: 0.85;
   font-family: monospace;
+  font-size: 12px;
 }
 
 .tokens-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 10px;
   align-items: flex-start;
 }
 
 .token-col {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 84px;
-}
-
-.token-col input {
-  width: 100%;
-  min-width: 84px;
+  gap: 6px;
+  width: 128px;
 }
 
 .token-surface {
+  width: 100%;
   font-weight: 600;
 }
 
 .token-gloss {
-  opacity: 0.92;
+  width: 100%;
 }
 
 .token-actions {
   display: flex;
   justify-content: flex-end;
+  height: 24px;
 }
 
-.translation-input {
-  width: 100%;
+.btn-add-token {
+  width: 112px;
+  height: 74px;
+  border: 1px dashed var(--accent);
+  background: transparent;
+  color: var(--fg);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+.btn-add-token:hover {
+  background: rgba(0, 127, 212, 0.12);
+}
+
+.entry-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.translation-input,
 .notes-input {
   width: 100%;
-  font-size: 12px;
-  opacity: 0.85;
 }
 
 .lexicon-popup {
@@ -231,12 +329,8 @@ select {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.lexicon-popup.hidden {
-  display: none;
-}
-
 .lexicon-item {
-  padding: 5px 10px;
+  padding: 6px 10px;
   cursor: pointer;
   display: flex;
   justify-content: space-between;
