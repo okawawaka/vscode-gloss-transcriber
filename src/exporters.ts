@@ -87,11 +87,46 @@ export function parseGlossDocument(rawText: string): GlossDocument {
   };
 }
 
+/**
+ * Computes approximate monospace terminal/editor display width,
+ * treating combining marks as width 0 and full-width chars as width 2.
+ */
+export function getDisplayWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (
+      (code >= 0x0300 && code <= 0x036f) ||
+      (code >= 0x1ab0 && code <= 0x1aff) ||
+      (code >= 0x1dc0 && code <= 0x1dff) ||
+      (code >= 0x20d0 && code <= 0x20ff) ||
+      (code >= 0xfe20 && code <= 0xfe2f)
+    ) {
+      continue;
+    }
+    if (
+      (code >= 0x1100 && code <= 0x115f) ||
+      (code >= 0x2e80 && code <= 0x9fff) ||
+      (code >= 0xac00 && code <= 0xd7af) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xff01 && code <= 0xff60) ||
+      (code >= 0xffe0 && code <= 0xffe6)
+    ) {
+      width += 2;
+    } else {
+      width += 1;
+    }
+  }
+  return width;
+}
+
 function padTokenPair(surface: string, gloss: string, minGap = 3): { s: string; g: string } {
-  const width = Math.max(surface.length, gloss.length) + minGap;
+  const sWidth = getDisplayWidth(surface);
+  const gWidth = getDisplayWidth(gloss);
+  const targetWidth = Math.max(sWidth, gWidth) + minGap;
   return {
-    s: surface.padEnd(width, ' '),
-    g: gloss.padEnd(width, ' ')
+    s: surface + ' '.repeat(Math.max(0, targetWidth - sWidth)),
+    g: gloss + ' '.repeat(Math.max(0, targetWidth - gWidth))
   };
 }
 
@@ -172,6 +207,15 @@ export function exportToMarkdown(doc: GlossDocument, options: ExportOptions = {}
 /**
  * Exports a GlossDocument to LaTeX (gb4e or expex).
  */
+export function formatLatexSmallCaps(gloss: string): string {
+  return gloss.replace(/\b([0-9]*[A-Z]{2,}[0-9A-Z]*)\b/g, (_m, abbr: string) => {
+    return `\\textsc{${abbr.toLowerCase()}}`;
+  });
+}
+
+/**
+ * Exports a GlossDocument to LaTeX (gb4e or expex).
+ */
 export function exportToLatex(
   doc: GlossDocument,
   style: 'gb4e' | 'expex' = 'gb4e',
@@ -183,7 +227,12 @@ export function exportToLatex(
     const line1 = entry.tokens.map((t) => t.surface || '~').join(' ');
     const line2 = options.blankGloss
       ? ''
-      : entry.tokens.map((t) => t.gloss || '~').join(' ');
+      : entry.tokens
+          .map((t) => {
+            const g = t.gloss || '~';
+            return options.smallCaps ? formatLatexSmallCaps(g) : g;
+          })
+          .join(' ');
     const trans = options.blankGloss ? '' : entry.translation;
 
     if (style === 'expex') {

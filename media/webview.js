@@ -23,6 +23,45 @@
     return out;
   }
 
+  function countChar(str, ch) {
+    let c = 0;
+    for (let i = 0; i < str.length; i++) {
+      if (str[i] === ch) c++;
+    }
+    return c;
+  }
+
+  function validateTokenLgr(surface, gloss) {
+    const issues = [];
+    const s = (surface || '').trim();
+    const g = (gloss || '').trim();
+    if (!s || !g) return issues;
+
+    const checks = [
+      ['-', '接辞境界 (-)'],
+      ['=', '接語境界 (=)'],
+      ['~', '重複 (~)']
+    ];
+    for (const [sym, label] of checks) {
+      const sc = countChar(s, sym);
+      const gc = countChar(g, sym);
+      if (sc !== gc) {
+        issues.push(`${label} の数が不一致 (原語: ${sc}, グロス: ${gc})`);
+      }
+    }
+
+    const sInfix = (s.match(/<[^>]+>/g) || []).length;
+    const gInfix = (g.match(/<[^>]+>/g) || []).length;
+    if (sInfix !== gInfix) {
+      issues.push(`接中辞 (<...>) の数が不一致 (原語: ${sInfix}, グロス: ${gInfix})`);
+    }
+
+    if (/\b[123]\.(SG|PL|DU|NSG)\b/.test(g)) {
+      issues.push('Rule 5: 人称と数の間にピリオドは不要 (例: 1.SG → 1SG)');
+    }
+    return issues;
+  }
+
   let docState = {
     version: 1,
     title: '',
@@ -32,13 +71,16 @@
   };
   let ipaSymbols = [];
   let lexicon = [];
+  let lgrAbbreviations = [];
   let activeInput = null;
   let saveTimer = null;
   let segmentEndSec = null;
 
   const docTitleEl = document.getElementById('docTitle');
   const docLangEl = document.getElementById('docLanguage');
+  const toggleAudioModeEl = document.getElementById('toggleAudioMode');
   const toggleIpaEl = document.getElementById('toggleIpa');
+  const toggleIgnoreWarningsEl = document.getElementById('toggleIgnoreWarnings');
   const audioPlayer = document.getElementById('audioPlayer');
   const audioControlsEl = document.getElementById('audioControls');
   const btnPickAudioEl = document.getElementById('btnPickAudio');
@@ -47,6 +89,9 @@
   const ipaPaletteEl = document.getElementById('ipaPalette');
   const ipaConfigPanelEl = document.getElementById('ipaConfigPanel');
   const ipaConfigInputEl = document.getElementById('ipaConfigInput');
+  const lgrHelpPanelEl = document.getElementById('lgrHelpPanel');
+  const lgrSearchInputEl = document.getElementById('lgrSearchInput');
+  const lgrAbbrGridEl = document.getElementById('lgrAbbrGrid');
   const lexiconPopupEl = document.getElementById('lexiconPopup');
 
   function scheduleSave() {
@@ -56,6 +101,10 @@
     saveTimer = setTimeout(() => {
       vscode.postMessage({ type: 'updateDocument', document: docState });
     }, 150);
+  }
+
+  function applyAudioMode() {
+    document.body.classList.toggle('audio-disabled', !toggleAudioModeEl.checked);
   }
 
   function updateAudioUi(audioPath, audioUri) {
@@ -72,6 +121,15 @@
       audioControlsEl.classList.add('hidden');
       audioPlayer.removeAttribute('src');
     }
+  }
+
+  function insertTextAtCursor(inputEl, text) {
+    const start = inputEl.selectionStart ?? inputEl.value.length;
+    const end = inputEl.selectionEnd ?? inputEl.value.length;
+    const val = inputEl.value;
+    inputEl.value = val.slice(0, start) + text + val.slice(end);
+    inputEl.setSelectionRange(start + text.length, start + text.length);
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   function renderIpaPalette() {
@@ -92,21 +150,41 @@
       btn.title = ch;
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
-        if (!activeInput) {
-          return;
-        }
-        const start = activeInput.selectionStart ?? activeInput.value.length;
-        const end = activeInput.selectionEnd ?? activeInput.value.length;
-        const val = activeInput.value;
-        activeInput.value = val.slice(0, start) + ch + val.slice(end);
-        activeInput.setSelectionRange(start + ch.length, start + ch.length);
-        activeInput.dispatchEvent(new Event('input', { bubbles: true }));
+        if (!activeInput) return;
+        insertTextAtCursor(activeInput, ch);
       });
       ipaPaletteEl.appendChild(btn);
     }
   }
 
-  function hideLexiconPopup() {
+  function renderLgrAbbrGrid(filter = '') {
+    lgrAbbrGridEl.innerHTML = '';
+    const q = filter.trim().toLowerCase();
+    const list = q
+      ? lgrAbbreviations.filter(
+          (item) =>
+            item.abbr.toLowerCase().includes(q) ||
+            item.en.toLowerCase().includes(q) ||
+            item.ja.toLowerCase().includes(q)
+        )
+      : lgrAbbreviations;
+
+    for (const item of list) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'lgr-abbr-chip';
+      chip.textContent = `${item.abbr} (${item.ja})`;
+      chip.title = `${item.abbr}: ${item.en} / ${item.ja}`;
+      chip.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        if (!activeInput) return;
+        insertTextAtCursor(activeInput, item.abbr);
+      });
+      lgrAbbrGridEl.appendChild(chip);
+    }
+  }
+
+  function hidePopup() {
     lexiconPopupEl.classList.add('hidden');
     lexiconPopupEl.innerHTML = '';
   }
@@ -114,7 +192,7 @@
   function showLexiconSuggestions(inputEl, entryIdx, tokenIdx) {
     const query = inputEl.value.trim().toLowerCase();
     if (!query || lexicon.length === 0) {
-      hideLexiconPopup();
+      hidePopup();
       return;
     }
 
@@ -127,7 +205,7 @@
       .slice(0, 8);
 
     if (matches.length === 0) {
-      hideLexiconPopup();
+      hidePopup();
       return;
     }
 
@@ -147,7 +225,7 @@
           token.surface = item.form;
         }
         token.gloss = item.gloss;
-        hideLexiconPopup();
+        hidePopup();
         renderEntries();
         scheduleSave();
       });
@@ -155,6 +233,72 @@
     }
 
     lexiconPopupEl.classList.remove('hidden');
+  }
+
+  function showGlossSuggestions(inputEl, entryIdx, tokenIdx) {
+    const val = inputEl.value;
+    const match = val.match(/^(.*[-=.~])?([^-=.~]*)$/);
+    const prefix = match?.[1] ?? '';
+    const seg = (match?.[2] ?? '').trim();
+    if (!seg || lgrAbbreviations.length === 0) {
+      hidePopup();
+      return;
+    }
+
+    const q = seg.toLowerCase();
+    const matches = lgrAbbreviations
+      .filter(
+        (item) =>
+          item.abbr.toLowerCase().startsWith(q) ||
+          item.ja.toLowerCase().includes(q)
+      )
+      .slice(0, 8);
+
+    if (matches.length === 0) {
+      hidePopup();
+      return;
+    }
+
+    const rect = inputEl.getBoundingClientRect();
+    lexiconPopupEl.style.left = `${rect.left}px`;
+    lexiconPopupEl.style.top = `${rect.bottom + 2}px`;
+    lexiconPopupEl.innerHTML = '';
+
+    for (const item of matches) {
+      const row = document.createElement('div');
+      row.className = 'lexicon-item';
+      row.innerHTML = `<span><strong>${item.abbr}</strong></span><span>${item.ja} (${item.en})</span>`;
+      row.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const nextVal = prefix + item.abbr;
+        inputEl.value = nextVal;
+        docState.entries[entryIdx].tokens[tokenIdx].gloss = nextVal;
+        hidePopup();
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      lexiconPopupEl.appendChild(row);
+    }
+
+    lexiconPopupEl.classList.remove('hidden');
+  }
+
+  function updateTokenWarningUi(colEl, warnBadgeEl, token) {
+    if (toggleIgnoreWarningsEl.checked) {
+      colEl.classList.remove('token-warn');
+      warnBadgeEl.textContent = '';
+      warnBadgeEl.removeAttribute('title');
+      return;
+    }
+    const issues = validateTokenLgr(token.surface, token.gloss);
+    if (issues.length > 0) {
+      colEl.classList.add('token-warn');
+      warnBadgeEl.textContent = '⚠';
+      warnBadgeEl.title = issues.join('\n');
+    } else {
+      colEl.classList.remove('token-warn');
+      warnBadgeEl.textContent = '';
+      warnBadgeEl.removeAttribute('title');
+    }
   }
 
   function renumberEntries() {
@@ -179,14 +323,14 @@
       header.appendChild(numSpan);
 
       const timeSpan = document.createElement('span');
-      timeSpan.className = 'time-badge';
+      timeSpan.className = 'time-badge audio-only';
       const startTxt = typeof entry.startSec === 'number' ? `${entry.startSec.toFixed(1)}s` : '--';
       const endTxt = typeof entry.endSec === 'number' ? `${entry.endSec.toFixed(1)}s` : '--';
       timeSpan.textContent = `[${startTxt} - ${endTxt}]`;
       header.appendChild(timeSpan);
 
       const btnSetStart = document.createElement('button');
-      btnSetStart.className = 'btn btn-sm';
+      btnSetStart.className = 'btn btn-sm audio-only';
       btnSetStart.textContent = '⏱ 開始';
       btnSetStart.addEventListener('click', () => {
         entry.startSec = Number(audioPlayer.currentTime.toFixed(2));
@@ -196,7 +340,7 @@
       header.appendChild(btnSetStart);
 
       const btnSetEnd = document.createElement('button');
-      btnSetEnd.className = 'btn btn-sm';
+      btnSetEnd.className = 'btn btn-sm audio-only';
       btnSetEnd.textContent = '⏱ 終了';
       btnSetEnd.addEventListener('click', () => {
         entry.endSec = Number(audioPlayer.currentTime.toFixed(2));
@@ -206,7 +350,7 @@
       header.appendChild(btnSetEnd);
 
       const btnPlaySeg = document.createElement('button');
-      btnPlaySeg.className = 'btn btn-sm';
+      btnPlaySeg.className = 'btn btn-sm audio-only';
       btnPlaySeg.textContent = '▶ 区間再生';
       btnPlaySeg.addEventListener('click', () => {
         if (typeof entry.startSec === 'number') {
@@ -244,6 +388,9 @@
         const col = document.createElement('div');
         col.className = 'token-col';
 
+        const warnBadge = document.createElement('span');
+        warnBadge.className = 'warn-badge';
+
         const surfInput = document.createElement('input');
         surfInput.type = 'text';
         surfInput.className = 'token-surface';
@@ -253,7 +400,7 @@
           activeInput = surfInput;
         });
         surfInput.addEventListener('blur', () => {
-          setTimeout(hideLexiconPopup, 150);
+          setTimeout(hidePopup, 150);
         });
         surfInput.addEventListener('input', () => {
           if (toggleIpaEl.checked) {
@@ -265,6 +412,7 @@
             }
           }
           token.surface = surfInput.value;
+          updateTokenWarningUi(col, warnBadge, token);
           showLexiconSuggestions(surfInput, entryIdx, tokenIdx);
           scheduleSave();
         });
@@ -288,13 +436,19 @@
         glossInput.addEventListener('focus', () => {
           activeInput = glossInput;
         });
+        glossInput.addEventListener('blur', () => {
+          setTimeout(hidePopup, 150);
+        });
         glossInput.addEventListener('input', () => {
           token.gloss = glossInput.value;
+          updateTokenWarningUi(col, warnBadge, token);
+          showGlossSuggestions(glossInput, entryIdx, tokenIdx);
           scheduleSave();
         });
 
         const actions = document.createElement('div');
         actions.className = 'token-actions';
+        actions.appendChild(warnBadge);
         if (entry.tokens.length > 1) {
           const delTok = document.createElement('button');
           delTok.className = 'btn btn-sm';
@@ -307,6 +461,8 @@
           });
           actions.appendChild(delTok);
         }
+
+        updateTokenWarningUi(col, warnBadge, token);
 
         col.appendChild(surfInput);
         col.appendChild(glossInput);
@@ -376,12 +532,30 @@
     scheduleSave();
   });
 
+  toggleAudioModeEl.addEventListener('change', applyAudioMode);
+
+  toggleIgnoreWarningsEl.addEventListener('change', () => {
+    renderEntries();
+  });
+
   btnPickAudioEl.addEventListener('click', () => {
     vscode.postMessage({ type: 'pickAudioFile' });
   });
 
   document.getElementById('btnPickLexicon').addEventListener('click', () => {
     vscode.postMessage({ type: 'pickLexiconFile' });
+  });
+
+  document.getElementById('btnToggleLgrHelp').addEventListener('click', () => {
+    lgrHelpPanelEl.classList.toggle('hidden');
+  });
+
+  document.getElementById('btnCloseLgrHelp').addEventListener('click', () => {
+    lgrHelpPanelEl.classList.add('hidden');
+  });
+
+  lgrSearchInputEl.addEventListener('input', () => {
+    renderLgrAbbrGrid(lgrSearchInputEl.value);
   });
 
   document.getElementById('btnToggleIpaConfig').addEventListener('click', () => {
@@ -452,10 +626,14 @@
   document.getElementById('btnExport').addEventListener('click', () => {
     const format = document.getElementById('exportFormat').value;
     const sourceOnly = document.getElementById('exportSourceOnly').checked;
-    vscode.postMessage({ type: 'exportFile', format, sourceOnly });
+    const smallCaps = document.getElementById('exportSmallCaps').checked;
+    vscode.postMessage({ type: 'exportFile', format, sourceOnly, smallCaps });
   });
 
   window.addEventListener('keydown', (e) => {
+    if (!toggleAudioModeEl.checked) {
+      return;
+    }
     if (e.ctrlKey && e.code === 'Space') {
       e.preventDefault();
       if (audioPlayer.paused) {
@@ -478,10 +656,14 @@
       docState = msg.document;
       ipaSymbols = Array.isArray(msg.ipaSymbols) ? msg.ipaSymbols : [];
       lexicon = Array.isArray(msg.lexicon) ? msg.lexicon : [];
+      lgrAbbreviations = Array.isArray(msg.lgrAbbreviations) ? msg.lgrAbbreviations : [];
       docTitleEl.value = docState.title || '';
       docLangEl.value = docState.language || '';
+      toggleAudioModeEl.checked = Boolean(docState.audioPath);
+      applyAudioMode();
       updateAudioUi(docState.audioPath, msg.audioUri);
       renderIpaPalette();
+      renderLgrAbbrGrid();
       renderEntries();
     } else if (msg.type === 'configUpdated') {
       ipaSymbols = Array.isArray(msg.ipaSymbols) ? msg.ipaSymbols : [];
@@ -489,6 +671,10 @@
       renderIpaPalette();
     } else if (msg.type === 'audioUpdated') {
       docState.audioPath = msg.audioPath;
+      if (msg.audioPath) {
+        toggleAudioModeEl.checked = true;
+        applyAudioMode();
+      }
       updateAudioUi(msg.audioPath, msg.audioUri);
     }
   });

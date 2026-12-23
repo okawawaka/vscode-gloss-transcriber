@@ -30,4 +30,5 @@ export interface LexiconItem {
 
 export interface ExportOptions {
   blankGloss?: boolean;
+  smallCaps?: boolean;
 }

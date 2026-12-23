@@ -5,10 +5,13 @@ import {
   tokenizeSource,
   createEmptyDocument,
   parseGlossDocument,
+  getDisplayWidth,
+  formatLatexSmallCaps,
   exportToWordText,
   exportToMarkdown,
   exportToLatex
 } from '../out/src/exporters.js';
+import { validateTokenLgr } from '../out/src/lgrRules.js';
 
 test('createEmptyDocument is language-neutral', () => {
   const doc = createEmptyDocument();
@@ -94,4 +97,23 @@ test('exportToMarkdown and exportToLatex generate valid blocks', () => {
 
   const expexBlank = exportToLatex(doc, 'expex', { blankGloss: true });
   assert.match(expexBlank, /\\glb  \/\//);
+});
+
+test('validateTokenLgr detects boundary mismatches and Rule 5', () => {
+  assert.equal(validateTokenLgr('ber-sUng-goe', 'build-PST-NEG').length, 0);
+  assert.equal(validateTokenLgr('palasi=lu', 'priest=and').length, 0);
+  assert.equal(validateTokenLgr('b<um>ili', '<ACTFOC>buy').length, 0);
+  assert.equal(validateTokenLgr('bi~bili', 'IPFV~buy').length, 0);
+
+  const hyphenMismatch = validateTokenLgr('ber-sUng-goe', 'build-PST');
+  assert.equal(hyphenMismatch.length, 1);
+
+  const rule5 = validateTokenLgr('tUr', '1.SG');
+  assert.equal(rule5.length, 1);
+  assert.match(rule5[0].rule, /Rule 5/);
+});
+
+test('getDisplayWidth and formatLatexSmallCaps handle combining marks and abbreviations', () => {
+  assert.equal(getDisplayWidth('nutup̚'), 5);
+  assert.equal(formatLatexSmallCaps('3SG-build-PST-NEG'), '\\textsc{3sg}-build-\\textsc{pst}-\\textsc{neg}');
 });

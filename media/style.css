@@ -283,8 +283,85 @@ body {
 
 .token-actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   height: 24px;
+}
+
+.warn-badge {
+  font-size: 12px;
+  color: #cca700;
+  cursor: help;
+}
+
+.token-col.token-warn .token-surface,
+.token-col.token-warn .token-gloss {
+  border-color: rgba(204, 167, 0, 0.75);
+}
+
+.audio-disabled #audioCard,
+.audio-disabled .audio-only {
+  display: none !important;
+}
+
+.lgr-help-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.lgr-help-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lgr-search-input {
+  flex: 1 1 200px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.lgr-rules-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.lgr-rules-summary code {
+  background: var(--input-bg);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+
+.lgr-abbr-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.lgr-abbr-chip {
+  background: var(--input-bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lgr-abbr-chip:hover {
+  border-color: var(--accent);
 }
 
 .btn-add-token {

@@ -8,6 +8,7 @@ import {
   parseGlossDocument
 } from './exporters';
 import { loadLexiconFromPath } from './lexiconLoader';
+import { LGR_ABBREVIATIONS } from './lgrRules';
 import { GlossDocument } from './types';
 
 export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
@@ -69,7 +70,8 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
           document: parsed,
           audioUri: resolveAudioUri(parsed.audioPath),
           ipaSymbols,
-          lexicon
+          lexicon,
+          lgrAbbreviations: LGR_ABBREVIATIONS
         });
       } catch (err) {
         webviewPanel.webview.postMessage({
@@ -187,6 +189,7 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
         case 'exportFile': {
           const parsed = parseGlossDocument(document.getText());
           const blankGloss = Boolean(msg.sourceOnly);
+          const smallCaps = Boolean(msg.smallCaps);
           let content = '';
           let language = 'plaintext';
           switch (msg.format) {
@@ -198,11 +201,11 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
               language = 'markdown';
               break;
             case 'latexGb4e':
-              content = exportToLatex(parsed, 'gb4e', { blankGloss });
+              content = exportToLatex(parsed, 'gb4e', { blankGloss, smallCaps });
               language = 'latex';
               break;
             case 'latexExpex':
-              content = exportToLatex(parsed, 'expex', { blankGloss });
+              content = exportToLatex(parsed, 'expex', { blankGloss, smallCaps });
               language = 'latex';
               break;
           }
@@ -237,10 +240,40 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
     <div class="toolbar-row">
       <input id="docTitle" class="input-field title-input" type="text" placeholder="タイトル" />
       <input id="docLanguage" class="input-field lang-input" type="text" placeholder="言語" />
+      <label class="toggle-chip" title="音声プレーヤーと区間再生UIを表示・非表示">
+        <input id="toggleAudioMode" type="checkbox" /> 音声機能
+      </label>
       <label class="toggle-chip" title="ASCII記号をIPAに変換 (?→ʔ, @→ə, ng→ŋ, ny→ɲ, '→̚)">
         <input id="toggleIpa" type="checkbox" /> ASCII→IPA変換
       </label>
+      <label class="toggle-chip" title="Leipzig Glossing Rules の境界・表記警告を非表示にする">
+        <input id="toggleIgnoreWarnings" type="checkbox" /> 警告を無視
+      </label>
       <button id="btnPickLexicon" class="btn" title="外部辞書JSONを読み込む">辞書設定</button>
+      <button id="btnToggleLgrHelp" class="btn" title="Leipzig Glossing Rules 参照パネル">LGRヘルプ</button>
+    </div>
+
+    <div id="lgrHelpPanel" class="lgr-help-panel hidden">
+      <div class="lgr-help-header">
+        <strong>Leipzig Glossing Rules クイックリファレンス</strong>
+        <input id="lgrSearchInput" class="input-field lgr-search-input" type="text" placeholder="略号を検索 (例: PST, CAUS, 過去)" />
+        <button id="btnCloseLgrHelp" class="btn btn-sm">閉じる</button>
+      </div>
+      <div class="lgr-rules-summary">
+        <span><code>-</code> 接辞境界</span>
+        <span><code>=</code> 接語境界</span>
+        <span><code>.</code> 1対多対応</span>
+        <span><code>_</code> 複数語訳</span>
+        <span><code>;</code> 融合形態</span>
+        <span><code>:</code> 非分割表示</span>
+        <span><code>\</code> 音韻交替</span>
+        <span><code>&gt;</code> A&gt;P</span>
+        <span><code>[...]</code> ゼロ要素</span>
+        <span><code>(...)</code> 内在性</span>
+        <span><code>&lt;...&gt;</code> 接中辞</span>
+        <span><code>~</code> 重複</span>
+      </div>
+      <div id="lgrAbbrGrid" class="lgr-abbr-grid"></div>
     </div>
 
     <div id="audioCard" class="audio-card">
@@ -284,6 +317,9 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
       </select>
       <label class="toggle-chip" title="グロスと訳を空欄にして原語のみ出力する">
         <input id="exportSourceOnly" type="checkbox" /> 原語のみ出力
+      </label>
+      <label class="toggle-chip" title="LaTeX出力時に大文字略号を \\textsc{} に変換する">
+        <input id="exportSmallCaps" type="checkbox" /> LaTeX: \textsc{}
       </label>
       <button id="btnExport" class="btn">エクスポート</button>
     </div>
