@@ -34,6 +34,7 @@
   let lexicon = [];
   let activeInput = null;
   let saveTimer = null;
+  let segmentEndSec = null;
 
   const docTitleEl = document.getElementById('docTitle');
   const docLangEl = document.getElementById('docLanguage');
@@ -209,6 +210,10 @@
       btnPlaySeg.textContent = '▶ 区間再生';
       btnPlaySeg.addEventListener('click', () => {
         if (typeof entry.startSec === 'number') {
+          segmentEndSec =
+            typeof entry.endSec === 'number' && entry.endSec > entry.startSec
+              ? entry.endSec
+              : null;
           audioPlayer.currentTime = entry.startSec;
           audioPlayer.play();
         }
@@ -399,7 +404,21 @@
     vscode.postMessage({ type: 'saveIpaSymbols', symbols: nextSymbols });
   });
 
+  audioPlayer.addEventListener('timeupdate', () => {
+    if (segmentEndSec !== null && audioPlayer.currentTime >= segmentEndSec) {
+      const stopAt = segmentEndSec;
+      segmentEndSec = null;
+      audioPlayer.pause();
+      audioPlayer.currentTime = stopAt;
+    }
+  });
+
+  audioPlayer.addEventListener('pause', () => {
+    segmentEndSec = null;
+  });
+
   document.getElementById('btnPlayPause').addEventListener('click', () => {
+    segmentEndSec = null;
     if (audioPlayer.paused) {
       audioPlayer.play();
     } else {
