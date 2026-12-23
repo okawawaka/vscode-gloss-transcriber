@@ -1,0 +1,249 @@
+:root {
+  --bg: var(--vscode-editor-background);
+  --fg: var(--vscode-editor-foreground);
+  --border: var(--vscode-panel-border, #444);
+  --input-bg: var(--vscode-input-background);
+  --input-fg: var(--vscode-input-foreground);
+  --input-border: var(--vscode-input-border, #555);
+  --btn-bg: var(--vscode-button-secondaryBackground, #3a3d41);
+  --btn-fg: var(--vscode-button-secondaryForeground, #fff);
+  --btn-primary-bg: var(--vscode-button-background, #0e639c);
+  --btn-primary-fg: var(--vscode-button-foreground, #fff);
+  --accent: var(--vscode-focusBorder, #007fd4);
+  --card-bg: var(--vscode-sideBar-background, rgba(128, 128, 128, 0.08));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Doulos SIL', 'Charis SIL', 'Noto Sans Mono', 'Yu Gothic UI', sans-serif;
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+input[type='text'],
+select {
+  background: var(--input-bg);
+  color: var(--input-fg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-family: inherit;
+}
+
+.title-input {
+  flex: 1 1 240px;
+  font-weight: 600;
+}
+
+.lang-input {
+  width: 140px;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+.btn-sm {
+  padding: 3px 7px;
+  font-size: 11px;
+}
+
+.btn-danger {
+  color: #f48771;
+}
+
+.audio-bar audio {
+  height: 28px;
+  max-width: 280px;
+}
+
+.audio-name {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.ipa-bar {
+  gap: 4px;
+}
+
+.ipa-btn {
+  background: var(--card-bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 7px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: 'Doulos SIL', 'Charis SIL', 'Noto Sans', sans-serif;
+}
+
+.ipa-btn:hover {
+  border-color: var(--accent);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.entries-container {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entries-container.size-14pt .token-surface,
+.entries-container.size-14pt .token-gloss,
+.entries-container.size-14pt .translation-input {
+  font-size: 14pt;
+}
+
+.entry-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.entry-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.entry-number {
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 28px;
+}
+
+.time-badge {
+  opacity: 0.85;
+  font-family: monospace;
+}
+
+.tokens-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: flex-start;
+}
+
+.token-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 84px;
+}
+
+.token-col input {
+  width: 100%;
+  min-width: 84px;
+}
+
+.token-surface {
+  font-weight: 600;
+}
+
+.token-gloss {
+  opacity: 0.92;
+}
+
+.token-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.translation-input {
+  width: 100%;
+}
+
+.notes-input {
+  width: 100%;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.lexicon-popup {
+  position: fixed;
+  z-index: 50;
+  background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  min-width: 220px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.lexicon-popup.hidden {
+  display: none;
+}
+
+.lexicon-item {
+  padding: 5px 10px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.lexicon-item:hover {
+  background: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.08));
+}

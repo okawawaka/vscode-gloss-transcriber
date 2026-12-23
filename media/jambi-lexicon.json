@@ -1,0 +1,1163 @@
+[
+  {
+    "form": "bə-",
+    "gloss": "INTR",
+    "meaning": "自動詞・動作接頭辞",
+    "pos": "prefix"
+  },
+  {
+    "form": "ba-",
+    "gloss": "INTR",
+    "meaning": "自動詞・動作接頭辞",
+    "pos": "prefix"
+  },
+  {
+    "form": "mə-",
+    "gloss": "ACT",
+    "meaning": "能動接頭辞",
+    "pos": "prefix"
+  },
+  {
+    "form": "məŋ-",
+    "gloss": "ACT",
+    "meaning": "能動接頭辞",
+    "pos": "prefix"
+  },
+  {
+    "form": "to-",
+    "gloss": "NVOL",
+    "meaning": "非意図・自発接頭辞",
+    "pos": "prefix"
+  },
+  {
+    "form": "-kan",
+    "gloss": "CAUS",
+    "meaning": "他動詞化・使役接尾辞",
+    "pos": "suffix"
+  },
+  {
+    "form": "-an",
+    "gloss": "NMLZ",
+    "meaning": "名詞化接尾辞",
+    "pos": "suffix"
+  },
+  {
+    "form": "-i",
+    "gloss": "APPL",
+    "meaning": "適用・他動詞化接尾辞",
+    "pos": "suffix"
+  },
+  {
+    "id": "",
+    "form": "manusio",
+    "gloss": "person",
+    "meaning": "人間",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "lakilaki",
+    "gloss": "man",
+    "meaning": "男",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pəɾəmpuan",
+    "gloss": "woman",
+    "meaning": "女",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "anaʔ",
+    "gloss": "child",
+    "meaning": "子供",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mudo",
+    "gloss": "young",
+    "meaning": "若い",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tuo",
+    "gloss": "old",
+    "meaning": "年とった",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bapaʔ",
+    "gloss": "father",
+    "meaning": "父",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mamaʔ",
+    "gloss": "mother",
+    "meaning": "母",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "anaʔ lakilaki",
+    "gloss": "son",
+    "meaning": "むすこ（息子）",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "anaʔ pəɾəmpuan",
+    "gloss": "daughter",
+    "meaning": "むすめ（息女）",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kakaʔadik̚",
+    "gloss": "brother",
+    "meaning": "兄弟",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kakaʔadik̚",
+    "gloss": "sister",
+    "meaning": "姉妹",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "suami",
+    "gloss": "husband",
+    "meaning": "夫",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "istɾi",
+    "gloss": "wife",
+    "meaning": "妻",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "desa",
+    "gloss": "village",
+    "meaning": "村",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bubuob",
+    "gloss": "to hunt",
+    "meaning": "猟に行く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tembaʔ",
+    "gloss": "to shoot",
+    "meaning": "撃つ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mariŋ",
+    "gloss": "to steal",
+    "meaning": "盗む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kardʒo",
+    "gloss": "to work",
+    "meaning": "働く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "istirahat",
+    "gloss": "to rest",
+    "meaning": "休む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "nuotʃe",
+    "gloss": "to peel",
+    "meaning": "剥く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pəgi",
+    "gloss": "to go",
+    "meaning": "行く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "dataŋ",
+    "gloss": "to come",
+    "meaning": "来る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "towa",
+    "gloss": "to go out",
+    "meaning": "出る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "masok̚",
+    "gloss": "to enter",
+    "meaning": "入る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "belɔk̚",
+    "gloss": "to turn",
+    "meaning": "曲がる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bahenti",
+    "gloss": "to stop",
+    "meaning": "と（止）まる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "dʒalan",
+    "gloss": "to walk",
+    "meaning": "歩く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "laɾi",
+    "gloss": "to run",
+    "meaning": "走る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃəpat̚",
+    "gloss": "fast",
+    "meaning": "速い",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "lambat̚",
+    "gloss": "slow",
+    "meaning": "のろい",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "məɾajap̚",
+    "gloss": "to creep",
+    "meaning": "這う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "dʒalan",
+    "gloss": "road",
+    "meaning": "道",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "dʒəmbatan",
+    "gloss": "bridge",
+    "meaning": "橋",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mobil",
+    "gloss": "car",
+    "meaning": "車",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "roda",
+    "gloss": "wheel",
+    "meaning": "輪",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pəɾahu",
+    "gloss": "boat",
+    "meaning": "舟",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kato",
+    "gloss": "language",
+    "meaning": "ことば",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bətʃakap̚",
+    "gloss": "to speak",
+    "meaning": "話す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bəkato",
+    "gloss": "to say",
+    "meaning": "言う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bətaɲo",
+    "gloss": "to ask",
+    "meaning": "尋ねる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "maŋɡil",
+    "gloss": "to call (someone)",
+    "meaning": "呼ぶ（声を出して）",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "namo",
+    "gloss": "name (of things)",
+    "meaning": "名前（物の）",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "maɪn",
+    "gloss": "to play",
+    "meaning": "遊ぶ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɲaɲi",
+    "gloss": "to sing",
+    "meaning": "歌う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "naɾi",
+    "gloss": "to dance",
+    "meaning": "踊る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "baɡi",
+    "gloss": "to give",
+    "meaning": "与える",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "suo",
+    "gloss": "to meet",
+    "meaning": "出会う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "nuŋɡu",
+    "gloss": "to wait",
+    "meaning": "待つ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mukul",
+    "gloss": "to strike (someone)",
+    "meaning": "殴る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡiɡit̚",
+    "gloss": "to bite",
+    "meaning": "咬みつく",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ambil",
+    "gloss": "to take",
+    "meaning": "取る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "meɡaŋ",
+    "gloss": "to hold",
+    "meaning": "持つ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡəŋɡam",
+    "gloss": "to seize",
+    "meaning": "掴む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ləpas",
+    "gloss": "to release",
+    "meaning": "放す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "lempar",
+    "gloss": "to throw",
+    "meaning": "投げる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "səntuh",
+    "gloss": "to touch",
+    "meaning": "さわ（触）る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡosok̚",
+    "gloss": "to rub",
+    "meaning": "こする",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "məlambe",
+    "gloss": "to wave",
+    "meaning": "振る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pəntʃət̚",
+    "gloss": "to push",
+    "meaning": "押す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "taɾek̚",
+    "gloss": "to pull",
+    "meaning": "ひっぱる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "məɾas",
+    "gloss": "to squeeze",
+    "meaning": "しめつける",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡəndoŋ",
+    "gloss": "to carry on one's back",
+    "meaning": "背負う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "təndaŋ",
+    "gloss": "to kick",
+    "meaning": "蹴る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pidʒak̚",
+    "gloss": "to tread on",
+    "meaning": "踏む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɲoɾoʔ",
+    "gloss": "to hide",
+    "meaning": "匿す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃaɾi",
+    "gloss": "to seek",
+    "meaning": "探す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "nəmu",
+    "gloss": "to find",
+    "meaning": "見つける",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "nundʒuki",
+    "gloss": "to show",
+    "meaning": "見せる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "taɾoʔ",
+    "gloss": "to put",
+    "meaning": "置く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "məŋumpulkan",
+    "gloss": "to collect",
+    "meaning": "集める",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "buat̚",
+    "gloss": "to make",
+    "meaning": "作る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "hantʃuɾ",
+    "gloss": "to break (something)",
+    "meaning": "壊す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "baiki",
+    "gloss": "to repair",
+    "meaning": "なおす",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bəlah",
+    "gloss": "to split",
+    "meaning": "裂ける",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bəŋkok̚",
+    "gloss": "to bend",
+    "meaning": "曲げる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "patah",
+    "gloss": "to break (wood)",
+    "meaning": "折る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃutʃi",
+    "gloss": "to wash",
+    "meaning": "洗う",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡuluŋ",
+    "gloss": "to roll",
+    "meaning": "巻く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ikat̚",
+    "gloss": "to tie",
+    "meaning": "結ぶ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "mələpas",
+    "gloss": "to untie",
+    "meaning": "ほどく",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "nutup̚",
+    "gloss": "to cover",
+    "meaning": "かぶせる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ŋəmbaŋ",
+    "gloss": "to swell",
+    "meaning": "ふくれる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃutʃuk̚",
+    "gloss": "to pierce",
+    "meaning": "突き刺す",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "potoŋ",
+    "gloss": "to cut",
+    "meaning": "切る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃampuɾ",
+    "gloss": "to mix",
+    "meaning": "混ぜる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡali",
+    "gloss": "to dig",
+    "meaning": "掘る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "buat̚",
+    "gloss": "to do",
+    "meaning": "する",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bəɡəɾak̚",
+    "gloss": "to move",
+    "meaning": "動く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "lontʃat̚",
+    "gloss": "to jump",
+    "meaning": "跳ねる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "naik̚",
+    "gloss": "to go up",
+    "meaning": "上がる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tuɾun",
+    "gloss": "to go down",
+    "meaning": "下りる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "dʒatuh",
+    "gloss": "to fall",
+    "meaning": "落ちる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "basah",
+    "gloss": "wet",
+    "meaning": "濡れる、濡れた",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kəɾiŋ",
+    "gloss": "dry",
+    "meaning": "乾く、乾いた",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pikiɾ",
+    "gloss": "to think",
+    "meaning": "考える",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tahu",
+    "gloss": "to know",
+    "meaning": "知る、知っている",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "lupo",
+    "gloss": "to forget",
+    "meaning": "忘れる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "adʒaɾ",
+    "gloss": "to teach",
+    "meaning": "教える",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "takut̚",
+    "gloss": "to fear",
+    "meaning": "こわがる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "suko",
+    "gloss": "to like",
+    "meaning": "好む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "sənaŋ",
+    "gloss": "to be glad",
+    "meaning": "喜ぶ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "maɾah",
+    "gloss": "to get angry",
+    "meaning": "怒る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "hati",
+    "gloss": "mind",
+    "meaning": "心",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "laŋit̚",
+    "gloss": "sky",
+    "meaning": "空、天",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "awan",
+    "gloss": "cloud",
+    "meaning": "雲",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kabut̚",
+    "gloss": "fog",
+    "meaning": "霧",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "hudʒan",
+    "gloss": "rain",
+    "meaning": "雨",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pətiɾ",
+    "gloss": "thunder",
+    "meaning": "かみなり",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kilat̚",
+    "gloss": "lightning",
+    "meaning": "いなびかり",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pəlaŋi",
+    "gloss": "rainbow",
+    "meaning": "虹",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "saldʒu",
+    "gloss": "snow",
+    "meaning": "雪",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɛs",
+    "gloss": "ice",
+    "meaning": "氷",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bəku",
+    "gloss": "to freeze",
+    "meaning": "凍る",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃaiɾ",
+    "gloss": "to melt",
+    "meaning": "溶ける",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "matohaɾi",
+    "gloss": "sun",
+    "meaning": "太陽",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bulan",
+    "gloss": "moon",
+    "meaning": "月",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bintaŋ",
+    "gloss": "star",
+    "meaning": "星",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃahajo",
+    "gloss": "light",
+    "meaning": "光",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bajaŋan",
+    "gloss": "shadow",
+    "meaning": "影",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃəɾah",
+    "gloss": "bright",
+    "meaning": "明かるい",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡəlap̚",
+    "gloss": "dark",
+    "meaning": "暗い",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "aŋin",
+    "gloss": "wind",
+    "meaning": "風",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tiup̚",
+    "gloss": "to blow",
+    "meaning": "吹く",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "panas",
+    "gloss": "hot",
+    "meaning": "暑い",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "diŋin",
+    "gloss": "cold",
+    "meaning": "寒い、冷たい",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "haŋat̚",
+    "gloss": "warm",
+    "meaning": "暖かい",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ɡunuŋ",
+    "gloss": "mountain",
+    "meaning": "山",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "hutan",
+    "gloss": "forest",
+    "meaning": "林",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "padaŋ",
+    "gloss": "plain",
+    "meaning": "野原",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "danau",
+    "gloss": "lake",
+    "meaning": "湖",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "suŋe",
+    "gloss": "river",
+    "meaning": "川",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bueh",
+    "gloss": "bubble",
+    "meaning": "泡",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "təŋɡəlam",
+    "gloss": "to sink",
+    "meaning": "沈む",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ŋambaŋ",
+    "gloss": "to float",
+    "meaning": "浮ぶ",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ŋaliɾ",
+    "gloss": "to flow",
+    "meaning": "流れる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "təpi",
+    "gloss": "shore",
+    "meaning": "岸",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "laut̚",
+    "gloss": "sea",
+    "meaning": "海",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ombaʔ",
+    "gloss": "wave",
+    "meaning": "波",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pulo",
+    "gloss": "island",
+    "meaning": "島",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "batu",
+    "gloss": "stone",
+    "meaning": "石",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "paseɾ",
+    "gloss": "sand",
+    "meaning": "砂",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tanah",
+    "gloss": "earth",
+    "meaning": "土",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "pohon",
+    "gloss": "tree",
+    "meaning": "木",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "rumpuʔ",
+    "gloss": "grass",
+    "meaning": "草",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bataŋ",
+    "gloss": "trunk",
+    "meaning": "幹",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "kulit̚ kaju",
+    "gloss": "bark",
+    "meaning": "かわ（樹皮）",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "bataŋ",
+    "gloss": "stem",
+    "meaning": "茎",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃabaŋ",
+    "gloss": "branch",
+    "meaning": "枝",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "daun",
+    "gloss": "leaf",
+    "meaning": "葉",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "buŋo",
+    "gloss": "flower",
+    "meaning": "花",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "akaɾ",
+    "gloss": "root",
+    "meaning": "根",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tumbuh",
+    "gloss": "to grow (plant)",
+    "meaning": "生える",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "laju",
+    "gloss": "to wither",
+    "meaning": "枯れる",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "binataŋ",
+    "gloss": "animal",
+    "meaning": "動物",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "buɾoŋ",
+    "gloss": "bird",
+    "meaning": "鳥",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "ikan",
+    "gloss": "fish",
+    "meaning": "魚",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "tʃatʃeŋ",
+    "gloss": "worm",
+    "meaning": "虫",
+    "pos": "lex"
+  },
+  {
+    "id": "",
+    "form": "aɲdʒeŋ",
+    "gloss": "dog",
+    "meaning": "犬",
+    "pos": "lex"
+  }
+]

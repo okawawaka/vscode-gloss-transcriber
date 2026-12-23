@@ -1,0 +1,422 @@
+// @ts-check
+(function () {
+  // @ts-ignore
+  const vscode = acquireVsCodeApi();
+
+  const IPA_CHARS = [
+    'ʔ', 'ə', 'ɛ', 'ɔ', 'ɪ', 'ʊ', 'ɲ', 'ŋ', 'ɾ', 'ɹ',
+    'ʃ', 'tʃ', 'dʒ', 'ɕ', '̚', 'ː', '-', '='
+  ];
+
+  const ASCII_TO_IPA = [
+    [/ng/g, 'ŋ'],
+    [/ny/g, 'ɲ'],
+    [/sh/g, 'ʃ'],
+    [/ch/g, 'tʃ'],
+    [/dj/g, 'dʒ'],
+    [/\?/g, 'ʔ'],
+    [/@/g, 'ə'],
+    [/:/g, 'ː'],
+    [/'/g, '̚']
+  ];
+
+  function toIpa(text) {
+    let out = text;
+    for (const [re, rep] of ASCII_TO_IPA) {
+      out = out.replace(re, rep);
+    }
+    return out;
+  }
+
+  let docState = {
+    version: 1,
+    title: '',
+    language: 'Jambi Malay',
+    audioPath: '',
+    entries: []
+  };
+  let lexicon = [];
+  let activeInput = null;
+  let saveTimer = null;
+
+  const docTitleEl = document.getElementById('docTitle');
+  const docLangEl = document.getElementById('docLanguage');
+  const toggle14ptEl = document.getElementById('toggle14pt');
+  const toggleIpaEl = document.getElementById('toggleIpa');
+  const audioPlayer = document.getElementById('audioPlayer');
+  const audioFileNameEl = document.getElementById('audioFileName');
+  const entriesContainer = document.getElementById('entriesContainer');
+  const ipaPaletteEl = document.getElementById('ipaPalette');
+  const lexiconPopupEl = document.getElementById('lexiconPopup');
+
+  function scheduleSave() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+    }
+    saveTimer = setTimeout(() => {
+      vscode.postMessage({ type: 'updateDocument', document: docState });
+    }, 150);
+  }
+
+  function renderIpaPalette() {
+    ipaPaletteEl.innerHTML = '';
+    for (const ch of IPA_CHARS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ipa-btn';
+      btn.textContent = ch;
+      btn.title = `挿入: ${ch}`;
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        if (!activeInput) return;
+        const start = activeInput.selectionStart ?? activeInput.value.length;
+        const end = activeInput.selectionEnd ?? activeInput.value.length;
+        const val = activeInput.value;
+        activeInput.value = val.slice(0, start) + ch + val.slice(end);
+        activeInput.setSelectionRange(start + ch.length, start + ch.length);
+        activeInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      ipaPaletteEl.appendChild(btn);
+    }
+  }
+
+  function hideLexiconPopup() {
+    lexiconPopupEl.classList.add('hidden');
+    lexiconPopupEl.innerHTML = '';
+  }
+
+  function showLexiconSuggestions(inputEl, entryIdx, tokenIdx) {
+    const query = inputEl.value.trim().toLowerCase();
+    if (!query || lexicon.length === 0) {
+      hideLexiconPopup();
+      return;
+    }
+
+    const matches = lexicon
+      .filter(
+        (item) =>
+          item.form.toLowerCase().includes(query) ||
+          item.meaning.toLowerCase().includes(query)
+      )
+      .slice(0, 8);
+
+    if (matches.length === 0) {
+      hideLexiconPopup();
+      return;
+    }
+
+    const rect = inputEl.getBoundingClientRect();
+    lexiconPopupEl.style.left = `${rect.left}px`;
+    lexiconPopupEl.style.top = `${rect.bottom + 2}px`;
+    lexiconPopupEl.innerHTML = '';
+
+    for (const item of matches) {
+      const row = document.createElement('div');
+      row.className = 'lexicon-item';
+      row.innerHTML = `<span><strong>${item.form}</strong></span><span>${item.gloss} (${item.meaning})</span>`;
+      row.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const token = docState.entries[entryIdx].tokens[tokenIdx];
+        if (!token.surface.trim()) {
+          token.surface = item.form;
+        }
+        token.gloss = item.gloss;
+        hideLexiconPopup();
+        renderEntries();
+        scheduleSave();
+      });
+      lexiconPopupEl.appendChild(row);
+    }
+
+    lexiconPopupEl.classList.remove('hidden');
+  }
+
+  function renumberEntries() {
+    docState.entries.forEach((e, idx) => {
+      e.id = idx + 1;
+    });
+  }
+
+  function renderEntries() {
+    entriesContainer.innerHTML = '';
+
+    docState.entries.forEach((entry, entryIdx) => {
+      const card = document.createElement('section');
+      card.className = 'entry-card';
+
+      const header = document.createElement('div');
+      header.className = 'entry-header';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'entry-number';
+      numSpan.textContent = `${entry.id}.`;
+      header.appendChild(numSpan);
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'time-badge';
+      const startTxt = typeof entry.startSec === 'number' ? `${entry.startSec.toFixed(1)}s` : '--';
+      const endTxt = typeof entry.endSec === 'number' ? `${entry.endSec.toFixed(1)}s` : '--';
+      timeSpan.textContent = `[${startTxt} - ${endTxt}]`;
+      header.appendChild(timeSpan);
+
+      const btnSetStart = document.createElement('button');
+      btnSetStart.className = 'btn btn-sm';
+      btnSetStart.textContent = '⏱ 開始';
+      btnSetStart.addEventListener('click', () => {
+        entry.startSec = Number(audioPlayer.currentTime.toFixed(2));
+        renderEntries();
+        scheduleSave();
+      });
+      header.appendChild(btnSetStart);
+
+      const btnSetEnd = document.createElement('button');
+      btnSetEnd.className = 'btn btn-sm';
+      btnSetEnd.textContent = '⏱ 終了';
+      btnSetEnd.addEventListener('click', () => {
+        entry.endSec = Number(audioPlayer.currentTime.toFixed(2));
+        renderEntries();
+        scheduleSave();
+      });
+      header.appendChild(btnSetEnd);
+
+      const btnPlaySeg = document.createElement('button');
+      btnPlaySeg.className = 'btn btn-sm';
+      btnPlaySeg.textContent = '▶ 区間再生';
+      btnPlaySeg.addEventListener('click', () => {
+        if (typeof entry.startSec === 'number') {
+          audioPlayer.currentTime = entry.startSec;
+          audioPlayer.play();
+        }
+      });
+      header.appendChild(btnPlaySeg);
+
+      const btnAddToken = document.createElement('button');
+      btnAddToken.className = 'btn btn-sm';
+      btnAddToken.textContent = '＋ 語追加';
+      btnAddToken.addEventListener('click', () => {
+        entry.tokens.push({ surface: '', gloss: '' });
+        renderEntries();
+        scheduleSave();
+      });
+      header.appendChild(btnAddToken);
+
+      const spacer = document.createElement('span');
+      spacer.className = 'spacer';
+      header.appendChild(spacer);
+
+      const btnDelEntry = document.createElement('button');
+      btnDelEntry.className = 'btn btn-sm btn-danger';
+      btnDelEntry.textContent = '削除';
+      btnDelEntry.addEventListener('click', () => {
+        docState.entries.splice(entryIdx, 1);
+        renumberEntries();
+        renderEntries();
+        scheduleSave();
+      });
+      header.appendChild(btnDelEntry);
+
+      card.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'tokens-grid';
+
+      entry.tokens.forEach((token, tokenIdx) => {
+        const col = document.createElement('div');
+        col.className = 'token-col';
+
+        const surfInput = document.createElement('input');
+        surfInput.type = 'text';
+        surfInput.className = 'token-surface';
+        surfInput.placeholder = '原語';
+        surfInput.value = token.surface;
+        surfInput.addEventListener('focus', () => {
+          activeInput = surfInput;
+        });
+        surfInput.addEventListener('blur', () => {
+          setTimeout(hideLexiconPopup, 150);
+        });
+        surfInput.addEventListener('input', () => {
+          if (toggleIpaEl.checked) {
+            const converted = toIpa(surfInput.value);
+            if (converted !== surfInput.value) {
+              const pos = surfInput.selectionStart ?? converted.length;
+              surfInput.value = converted;
+              surfInput.setSelectionRange(pos, pos);
+            }
+          }
+          token.surface = surfInput.value;
+          showLexiconSuggestions(surfInput, entryIdx, tokenIdx);
+          scheduleSave();
+        });
+        surfInput.addEventListener('keydown', (e) => {
+          if (e.key === ' ') {
+            e.preventDefault();
+            entry.tokens.splice(tokenIdx + 1, 0, { surface: '', gloss: '' });
+            renderEntries();
+            scheduleSave();
+            const nextCard = entriesContainer.children[entryIdx];
+            const nextInputs = nextCard?.querySelectorAll('.token-surface');
+            nextInputs?.[tokenIdx + 1]?.focus();
+          }
+        });
+
+        const glossInput = document.createElement('input');
+        glossInput.type = 'text';
+        glossInput.className = 'token-gloss';
+        glossInput.placeholder = 'グロス';
+        glossInput.value = token.gloss;
+        glossInput.addEventListener('focus', () => {
+          activeInput = glossInput;
+        });
+        glossInput.addEventListener('input', () => {
+          token.gloss = glossInput.value;
+          scheduleSave();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'token-actions';
+        if (entry.tokens.length > 1) {
+          const delTok = document.createElement('button');
+          delTok.className = 'btn btn-sm';
+          delTok.textContent = '×';
+          delTok.title = '語を削除';
+          delTok.addEventListener('click', () => {
+            entry.tokens.splice(tokenIdx, 1);
+            renderEntries();
+            scheduleSave();
+          });
+          actions.appendChild(delTok);
+        }
+
+        col.appendChild(surfInput);
+        col.appendChild(glossInput);
+        col.appendChild(actions);
+        grid.appendChild(col);
+      });
+
+      card.appendChild(grid);
+
+      const transInput = document.createElement('input');
+      transInput.type = 'text';
+      transInput.className = 'translation-input';
+      transInput.placeholder = '3行目：文の訳（日本語訳）';
+      transInput.value = entry.translation || '';
+      transInput.addEventListener('focus', () => {
+        activeInput = transInput;
+      });
+      transInput.addEventListener('input', () => {
+        entry.translation = transInput.value;
+        scheduleSave();
+      });
+      card.appendChild(transInput);
+
+      const notesInput = document.createElement('input');
+      notesInput.type = 'text';
+      notesInput.className = 'notes-input';
+      notesInput.placeholder = 'メモ・要確認事項（任意）';
+      notesInput.value = entry.notes || '';
+      notesInput.addEventListener('input', () => {
+        entry.notes = notesInput.value;
+        scheduleSave();
+      });
+      card.appendChild(notesInput);
+
+      entriesContainer.appendChild(card);
+    });
+  }
+
+  docTitleEl.addEventListener('input', () => {
+    docState.title = docTitleEl.value;
+    scheduleSave();
+  });
+
+  docLangEl.addEventListener('input', () => {
+    docState.language = docLangEl.value;
+    scheduleSave();
+  });
+
+  toggle14ptEl.addEventListener('change', () => {
+    entriesContainer.classList.toggle('size-14pt', toggle14ptEl.checked);
+  });
+
+  document.getElementById('btnPickAudio').addEventListener('click', () => {
+    vscode.postMessage({ type: 'pickAudioFile' });
+  });
+
+  document.getElementById('btnPlayPause').addEventListener('click', () => {
+    if (audioPlayer.paused) {
+      audioPlayer.play();
+    } else {
+      audioPlayer.pause();
+    }
+  });
+
+  document.getElementById('btnRewind').addEventListener('click', () => {
+    audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 2);
+  });
+
+  document.getElementById('btnForward').addEventListener('click', () => {
+    audioPlayer.currentTime = audioPlayer.currentTime + 2;
+  });
+
+  document.getElementById('playbackRate').addEventListener('change', (e) => {
+    audioPlayer.playbackRate = Number(e.target.value);
+  });
+
+  document.getElementById('btnAddEntry').addEventListener('click', () => {
+    docState.entries.push({
+      id: docState.entries.length + 1,
+      tokens: [{ surface: '', gloss: '' }],
+      translation: '',
+      notes: ''
+    });
+    renderEntries();
+    scheduleSave();
+  });
+
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const format = document.getElementById('exportFormat').value;
+    vscode.postMessage({ type: 'exportFile', format });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.code === 'Space') {
+      e.preventDefault();
+      if (audioPlayer.paused) {
+        audioPlayer.play();
+      } else {
+        audioPlayer.pause();
+      }
+    } else if (e.ctrlKey && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      audioPlayer.currentTime = Math.max(0, audioPlayer.currentTime - 2);
+    } else if (e.ctrlKey && e.key === 'ArrowRight') {
+      e.preventDefault();
+      audioPlayer.currentTime = audioPlayer.currentTime + 2;
+    }
+  });
+
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (msg.type === 'loadDocument') {
+      docState = msg.document;
+      lexicon = msg.lexicon || [];
+      docTitleEl.value = docState.title || '';
+      docLangEl.value = docState.language || '';
+      audioFileNameEl.textContent = docState.audioPath || '未選択';
+      if (msg.audioUri) {
+        audioPlayer.src = msg.audioUri;
+      }
+      renderEntries();
+    } else if (msg.type === 'audioUpdated') {
+      docState.audioPath = msg.audioPath;
+      audioFileNameEl.textContent = msg.audioPath || '未選択';
+      if (msg.audioUri) {
+        audioPlayer.src = msg.audioUri;
+      }
+    }
+  });
+
+  renderIpaPalette();
+  vscode.postMessage({ type: 'ready' });
+})();

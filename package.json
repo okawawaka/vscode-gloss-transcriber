@@ -1,0 +1,63 @@
+{
+  "name": "vscode-gloss-transcriber",
+  "displayName": "Linguistics Gloss Transcriber",
+  "description": "Audio-linked 3-line interlinear glossing and IPA transcription editor for linguistic fieldwork",
+  "version": "0.1.0",
+  "publisher": "waka-linguistics",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCustomEditor:glossTranscriber.editor",
+    "onCommand:glossTranscriber.newFile"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "glossTranscriber.editor",
+        "displayName": "Interlinear Gloss Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.gloss.json"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "glossTranscriber.newFile",
+        "title": "Gloss Transcriber: New Interlinear Gloss File"
+      },
+      {
+        "command": "glossTranscriber.exportMarkdown",
+        "title": "Gloss Transcriber: Export to Markdown"
+      },
+      {
+        "command": "glossTranscriber.exportWordText",
+        "title": "Gloss Transcriber: Export for Word (14pt 3-Line Format)"
+      },
+      {
+        "command": "glossTranscriber.exportLatex",
+        "title": "Gloss Transcriber: Export to LaTeX (gb4e / expex)"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "watch": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
+    "build-lexicon": "node scripts/build-lexicon.mjs",
+    "test": "npm run compile && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}
