@@ -68,6 +68,7 @@
   "scripts": {
     "compile": "tsc -p ./",
     "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "build-web": "esbuild src/webCore.ts --bundle --outfile=docs/core.js --format=esm --platform=browser",
     "watch": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
     "build-lexicon": "node scripts/build-lexicon.mjs",
     "test": "npm run compile && node --test test/*.test.mjs"
