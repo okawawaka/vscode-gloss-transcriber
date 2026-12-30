@@ -343,6 +343,12 @@ body {
   border-color: var(--accent);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+
 .btn-primary {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-fg);
@@ -553,6 +559,20 @@ body {
   letter-spacing: 0.04em;
   border-bottom: 2px solid var(--accent);
   padding-bottom: 2px;
+}
+
+.output-notice {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(204, 167, 0, 0.55);
+  background: rgba(204, 167, 0, 0.14);
+  color: var(--fg);
+}
+
+.output-notice.is-error {
+  border-bottom-color: rgba(244, 135, 113, 0.65);
+  background: rgba(244, 135, 113, 0.14);
 }
 
 .output-preview {

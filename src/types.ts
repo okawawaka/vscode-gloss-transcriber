@@ -32,3 +32,19 @@ export interface ExportOptions {
   blankGloss?: boolean;
   smallCaps?: boolean;
 }
+
+export interface TextGridExportOptions extends ExportOptions {
+  audioDuration?: number;
+}
+
+export interface TextGridResult {
+  text: string;
+  exportedCount: number;
+  skippedCount: number;
+  skippedReasons: string[];
+  adjustedCount: number;
+  warnings: string[];
+  xmin: number;
+  xmax: number;
+  tiers: string[];
+}

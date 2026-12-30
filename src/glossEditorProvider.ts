@@ -4,6 +4,7 @@ import * as vscode from 'vscode';
 import {
   exportToLatex,
   exportToMarkdown,
+  exportToTextGrid,
   exportToWordText,
   parseGlossDocument
 } from './exporters';
@@ -186,29 +187,79 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
           });
           break;
         }
-        case 'exportFile': {
+        case 'exportFile':
+        case 'copyExport':
+        case 'downloadExport': {
           const parsed = parseGlossDocument(document.getText());
           const blankGloss = Boolean(msg.sourceOnly);
           const smallCaps = Boolean(msg.smallCaps);
+          const audioDuration =
+            typeof msg.audioDuration === 'number' && Number.isFinite(msg.audioDuration) && msg.audioDuration > 0
+              ? msg.audioDuration
+              : undefined;
           let content = '';
           let language = 'plaintext';
+          let ext = 'txt';
           switch (msg.format) {
             case 'text':
               content = exportToWordText(parsed, { blankGloss });
+              ext = 'txt';
               break;
             case 'markdown':
               content = exportToMarkdown(parsed, { blankGloss });
               language = 'markdown';
+              ext = 'md';
               break;
             case 'latexGb4e':
               content = exportToLatex(parsed, 'gb4e', { blankGloss, smallCaps });
               language = 'latex';
+              ext = 'tex';
               break;
             case 'latexExpex':
               content = exportToLatex(parsed, 'expex', { blankGloss, smallCaps });
               language = 'latex';
+              ext = 'tex';
               break;
+            case 'textgrid': {
+              const result = exportToTextGrid(parsed, { blankGloss, audioDuration });
+              if (result.exportedCount === 0) {
+                vscode.window.showWarningMessage(
+                  result.warnings.join(' ') || '有効なタイムスタンプが設定されていないため、TextGridを出力できません。'
+                );
+                return;
+              }
+              if (result.warnings.length > 0) {
+                vscode.window.showWarningMessage(result.warnings.join(' / '));
+              }
+              content = result.text;
+              language = 'plaintext';
+              ext = 'TextGrid';
+              break;
+            }
           }
+
+          if (msg.type === 'copyExport') {
+            await vscode.env.clipboard.writeText(content);
+            vscode.window.showInformationMessage('エクスポート内容をクリップボードにコピーしました。');
+            break;
+          }
+
+          if (msg.type === 'downloadExport') {
+            const baseName = path.basename(document.uri.fsPath).replace(/\.(gloss\.)?json$/i, '') || 'gloss';
+            const filterName = ext === 'TextGrid' ? 'Praat TextGrid' : ext.toUpperCase();
+            const saveUri = await vscode.window.showSaveDialog({
+              defaultUri: vscode.Uri.file(path.join(docDir, `${baseName}.${ext}`)),
+              filters: { [filterName]: [ext] },
+              saveLabel: '保存'
+            });
+            if (!saveUri) {
+              return;
+            }
+            await vscode.workspace.fs.writeFile(saveUri, Buffer.from(content, 'utf8'));
+            vscode.window.showInformationMessage(`保存しました: ${path.basename(saveUri.fsPath)}`);
+            break;
+          }
+
           const outDoc = await vscode.workspace.openTextDocument({ content, language });
           await vscode.window.showTextDocument(outDoc, vscode.ViewColumn.Beside);
           break;
@@ -314,6 +365,7 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
         <option value="markdown">Markdown</option>
         <option value="latexGb4e">LaTeX (gb4e)</option>
         <option value="latexExpex">LaTeX (expex)</option>
+        <option value="textgrid">TextGrid</option>
       </select>
       <label class="toggle-chip" title="グロスと訳を空欄にして原語のみ出力する">
         <input id="exportSourceOnly" type="checkbox" /> 原語のみ出力
@@ -321,8 +373,11 @@ export class GlossEditorProvider implements vscode.CustomTextEditorProvider {
       <label class="toggle-chip" title="LaTeX出力時に大文字略号を \\textsc{} に変換する">
         <input id="exportSmallCaps" type="checkbox" /> LaTeX: \textsc{}
       </label>
+      <button id="btnCopyExport" class="btn">コピー</button>
+      <button id="btnDownloadExport" class="btn">ダウンロード</button>
       <button id="btnExport" class="btn">エクスポート</button>
     </div>
+    <div id="exportNotice" class="export-notice hidden"></div>
   </header>
 
   <main id="entriesContainer" class="entries-container"></main>

@@ -44,6 +44,10 @@
       {
         "command": "glossTranscriber.exportLatex",
         "title": "Gloss Transcriber: Export to LaTeX (gb4e / expex)"
+      },
+      {
+        "command": "glossTranscriber.exportTextGrid",
+        "title": "Gloss Transcriber: Export to Praat TextGrid (.TextGrid)"
       }
     ],
     "configuration": {

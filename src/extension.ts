@@ -4,14 +4,16 @@ import {
   createEmptyDocument,
   exportToLatex,
   exportToMarkdown,
+  exportToTextGrid,
   exportToWordText,
   parseGlossDocument
 } from './exporters';
 import { GlossEditorProvider } from './glossEditorProvider';
 
-async function exportActiveGlossFile(format: 'markdown' | 'word' | 'latex') {
+async function exportActiveGlossFile(format: 'markdown' | 'word' | 'latex' | 'textgrid') {
   const editor = vscode.window.activeTextEditor;
   let rawText = editor?.document.getText();
+  let sourcePath = editor?.document.uri.fsPath;
 
   if (!rawText) {
     const picked = await vscode.window.showOpenDialog({
@@ -24,11 +26,43 @@ async function exportActiveGlossFile(format: 'markdown' | 'word' | 'latex') {
     }
     const doc = await vscode.workspace.openTextDocument(picked[0]);
     rawText = doc.getText();
+    sourcePath = picked[0].fsPath;
   }
 
   const parsed = parseGlossDocument(rawText);
   let content = '';
   let language = 'plaintext';
+
+  if (format === 'textgrid') {
+    const result = exportToTextGrid(parsed);
+    if (result.exportedCount === 0) {
+      vscode.window.showWarningMessage(
+        result.warnings.join(' ') || '有効なタイムスタンプが設定されていないため、TextGridを出力できません。'
+      );
+      return;
+    }
+    if (result.warnings.length > 0) {
+      vscode.window.showWarningMessage(result.warnings.join(' / '));
+    }
+    const baseName = sourcePath
+      ? path.basename(sourcePath).replace(/\.(gloss\.)?json$/i, '')
+      : parsed.title || 'gloss';
+    const saveUri = await vscode.window.showSaveDialog({
+      defaultUri: sourcePath
+        ? vscode.Uri.file(path.join(path.dirname(sourcePath), `${baseName}.TextGrid`))
+        : vscode.Uri.file(`${baseName}.TextGrid`),
+      filters: { 'Praat TextGrid': ['TextGrid'] },
+      saveLabel: 'TextGridを保存'
+    });
+    if (saveUri) {
+      await vscode.workspace.fs.writeFile(saveUri, Buffer.from(result.text, 'utf8'));
+      vscode.window.showInformationMessage(`TextGridを保存しました: ${path.basename(saveUri.fsPath)}`);
+    } else {
+      const outDoc = await vscode.workspace.openTextDocument({ content: result.text, language: 'plaintext' });
+      await vscode.window.showTextDocument(outDoc, vscode.ViewColumn.Beside);
+    }
+    return;
+  }
 
   if (format === 'markdown') {
     content = exportToMarkdown(parsed);
@@ -87,6 +121,9 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand('glossTranscriber.exportLatex', () =>
       exportActiveGlossFile('latex')
+    ),
+    vscode.commands.registerCommand('glossTranscriber.exportTextGrid', () =>
+      exportActiveGlossFile('textgrid')
     )
   );
 }

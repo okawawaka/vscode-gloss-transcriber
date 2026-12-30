@@ -183,6 +183,7 @@
               <option value="markdown">Markdown</option>
               <option value="latexGb4e">LaTeX (gb4e)</option>
               <option value="latexExpex">LaTeX (expex)</option>
+              <option value="textgrid">TextGrid</option>
             </select>
             <label class="toggle-chip" title="グロスと訳を空欄にして原語のみ出力する">
               <input id="exportSourceOnly" type="checkbox" /> 原語のみ出力
@@ -195,6 +196,7 @@
             <button id="btnDownloadOutput" class="btn btn-sm">ダウンロード</button>
             <button id="btnClosePanel" class="btn btn-sm">×</button>
           </div>
+          <div id="outputNotice" class="output-notice hidden"></div>
           <textarea id="outputPreview" class="output-preview" readonly></textarea>
         </section>
       </div>

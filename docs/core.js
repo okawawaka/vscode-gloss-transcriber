@@ -177,6 +177,163 @@ function exportToLatex(doc, style = "gb4e", options = {}) {
   }
   return lines.join("\n").trimEnd() + "\n";
 }
+function escapePraatText(text) {
+  return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/"/g, '""');
+}
+function formatPraatNumber(value) {
+  const rounded = Number(value.toFixed(6));
+  return Object.is(rounded, -0) ? "0" : String(rounded);
+}
+function exportToTextGrid(doc, options = {}) {
+  const validCandidates = [];
+  const skippedReasons = [];
+  const warnings = [];
+  let skippedCount = 0;
+  let adjustedCount = 0;
+  for (const entry of doc.entries) {
+    const startRaw = entry.startSec;
+    const endRaw = entry.endSec;
+    const hasStart = startRaw !== void 0 && startRaw !== null;
+    const hasEnd = endRaw !== void 0 && endRaw !== null;
+    if (!hasStart && !hasEnd) {
+      skippedCount++;
+      skippedReasons.push(`\u6587#${entry.id}: \u30BF\u30A4\u30E0\u30B9\u30BF\u30F3\u30D7\u672A\u8A2D\u5B9A`);
+      continue;
+    }
+    if (typeof startRaw !== "number" || typeof endRaw !== "number" || !Number.isFinite(startRaw) || !Number.isFinite(endRaw)) {
+      skippedCount++;
+      skippedReasons.push(`\u6587#${entry.id}: \u30BF\u30A4\u30E0\u30B9\u30BF\u30F3\u30D7\u304C\u6570\u5024\u3067\u306F\u306A\u3044\u304B\u6B20\u843D\u3057\u3066\u3044\u307E\u3059`);
+      continue;
+    }
+    if (startRaw < 0 || endRaw < 0) {
+      skippedCount++;
+      skippedReasons.push(`\u6587#${entry.id}: \u8CA0\u306E\u30BF\u30A4\u30E0\u30B9\u30BF\u30F3\u30D7 (${startRaw}s - ${endRaw}s)`);
+      continue;
+    }
+    if (startRaw >= endRaw) {
+      skippedCount++;
+      skippedReasons.push(`\u6587#${entry.id}: \u958B\u59CB\u6642\u523B\u304C\u7D42\u4E86\u6642\u523B\u4EE5\u4E0A (${startRaw}s >= ${endRaw}s)`);
+      continue;
+    }
+    validCandidates.push({ entry, start: startRaw, end: endRaw });
+  }
+  if (validCandidates.length === 0) {
+    warnings.push("\u6709\u52B9\u306A\u30BF\u30A4\u30E0\u30B9\u30BF\u30F3\u30D7\u304C\u8A2D\u5B9A\u3055\u308C\u305F\u6587\u304C\u306A\u3044\u305F\u3081\u3001TextGrid\u3092\u51FA\u529B\u3067\u304D\u307E\u305B\u3093\u3002");
+    return {
+      text: "",
+      exportedCount: 0,
+      skippedCount,
+      skippedReasons,
+      adjustedCount: 0,
+      warnings,
+      xmin: 0,
+      xmax: 0,
+      tiers: []
+    };
+  }
+  validCandidates.sort((a, b) => a.start - b.start || a.end - b.end);
+  const segments = [];
+  let prevEnd = 0;
+  for (const seg of validCandidates) {
+    let start = seg.start;
+    const end = seg.end;
+    if (segments.length > 0 && start < prevEnd) {
+      if (end <= prevEnd) {
+        skippedCount++;
+        const reason = `\u6587#${seg.entry.id}: \u524D\u306E\u533A\u9593\u3068\u5B8C\u5168\u306B\u91CD\u8907\u3057\u3066\u3044\u308B\u305F\u3081\u9664\u5916 (${start}s - ${end}s)`;
+        skippedReasons.push(reason);
+        warnings.push(reason);
+        continue;
+      }
+      adjustedCount++;
+      warnings.push(
+        `\u6587#${seg.entry.id}: \u524D\u306E\u533A\u9593\u3068\u91CD\u8907\u3057\u3066\u3044\u308B\u305F\u3081\u958B\u59CB\u6642\u523B\u3092 ${formatPraatNumber(start)}s \u2192 ${formatPraatNumber(prevEnd)}s \u306B\u8ABF\u6574\u3057\u307E\u3057\u305F`
+      );
+      start = prevEnd;
+    }
+    segments.push({ entry: seg.entry, start, end });
+    prevEnd = end;
+  }
+  if (skippedCount > 0) {
+    warnings.unshift(`\u30BF\u30A4\u30E0\u30B9\u30BF\u30F3\u30D7\u672A\u8A2D\u5B9A\u307E\u305F\u306F\u4E0D\u6B63\u306E\u305F\u3081 ${skippedCount} \u4EF6\u306E\u6587\u3092\u9664\u5916\u3057\u307E\u3057\u305F\u3002`);
+  }
+  const xmin = 0;
+  const lastEnd = segments[segments.length - 1].end;
+  const hasValidDuration = typeof options.audioDuration === "number" && Number.isFinite(options.audioDuration) && options.audioDuration > 0;
+  const xmax = hasValidDuration ? Math.max(options.audioDuration, lastEnd) : lastEnd;
+  const hasNotes = segments.some((s) => (s.entry.notes ?? "").trim().length > 0);
+  const tierDefs = [
+    {
+      name: "source",
+      getText: (e) => e.tokens.map((t) => t.surface).join(" ").trim()
+    },
+    {
+      name: "gloss",
+      getText: (e) => options.blankGloss ? "" : e.tokens.map((t) => t.gloss).join(" ").trim()
+    },
+    {
+      name: "translation",
+      getText: (e) => options.blankGloss ? "" : (e.translation ?? "").trim()
+    }
+  ];
+  if (hasNotes) {
+    tierDefs.push({
+      name: "notes",
+      getText: (e) => (e.notes ?? "").trim()
+    });
+  }
+  const lines = [
+    'File type = "ooTextFile"',
+    'Object class = "TextGrid"',
+    "",
+    `xmin = ${formatPraatNumber(xmin)}`,
+    `xmax = ${formatPraatNumber(xmax)}`,
+    "tiers? <exists>",
+    `size = ${tierDefs.length}`,
+    "item []:"
+  ];
+  tierDefs.forEach((tier, tierIdx) => {
+    const intervals = [];
+    let cursor = xmin;
+    for (const seg of segments) {
+      if (seg.start > cursor) {
+        intervals.push({ xmin: cursor, xmax: seg.start, text: "" });
+      }
+      intervals.push({
+        xmin: seg.start,
+        xmax: seg.end,
+        text: tier.getText(seg.entry)
+      });
+      cursor = seg.end;
+    }
+    if (xmax > cursor) {
+      intervals.push({ xmin: cursor, xmax, text: "" });
+    }
+    lines.push(`    item [${tierIdx + 1}]:`);
+    lines.push('        class = "IntervalTier"');
+    lines.push(`        name = "${escapePraatText(tier.name)}"`);
+    lines.push(`        xmin = ${formatPraatNumber(xmin)}`);
+    lines.push(`        xmax = ${formatPraatNumber(xmax)}`);
+    lines.push(`        intervals: size = ${intervals.length}`);
+    intervals.forEach((iv, ivIdx) => {
+      lines.push(`        intervals [${ivIdx + 1}]:`);
+      lines.push(`            xmin = ${formatPraatNumber(iv.xmin)}`);
+      lines.push(`            xmax = ${formatPraatNumber(iv.xmax)}`);
+      lines.push(`            text = "${escapePraatText(iv.text)}"`);
+    });
+  });
+  return {
+    text: lines.join("\n") + "\n",
+    exportedCount: segments.length,
+    skippedCount,
+    skippedReasons,
+    adjustedCount,
+    warnings,
+    xmin,
+    xmax,
+    tiers: tierDefs.map((t) => t.name)
+  };
+}
 
 // src/lgrRules.ts
 var LGR_ABBREVIATIONS = [
@@ -320,6 +477,7 @@ export {
   createEmptyDocument,
   exportToLatex,
   exportToMarkdown,
+  exportToTextGrid,
   exportToWordText,
   formatLatexSmallCaps,
   getDisplayWidth,

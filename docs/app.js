@@ -4,6 +4,7 @@ import {
   createEmptyDocument,
   exportToLatex,
   exportToMarkdown,
+  exportToTextGrid,
   exportToWordText,
   parseGlossDocument,
   validateTokenLgr
@@ -49,7 +50,10 @@ const lexiconStatusEl = document.getElementById('lexiconStatus');
 const exportFormatEl = document.getElementById('exportFormat');
 const exportSourceOnlyEl = document.getElementById('exportSourceOnly');
 const exportSmallCapsEl = document.getElementById('exportSmallCaps');
+const outputNoticeEl = document.getElementById('outputNotice');
 const outputPreviewEl = document.getElementById('outputPreview');
+const btnCopyOutputEl = document.getElementById('btnCopyOutput');
+const btnDownloadOutputEl = document.getElementById('btnDownloadOutput');
 const statusLangEl = document.getElementById('statusLang');
 const statusCountsEl = document.getElementById('statusCounts');
 const statusWarningsEl = document.getElementById('statusWarnings');
@@ -552,6 +556,12 @@ function renderEntries() {
   });
 }
 
+function getAudioDuration() {
+  return Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
+    ? audioPlayer.duration
+    : undefined;
+}
+
 function getExportContent() {
   const format = exportFormatEl.value;
   const blankGloss = exportSourceOnlyEl.checked;
@@ -560,28 +570,86 @@ function getExportContent() {
     case 'markdown':
       return {
         text: exportToMarkdown(docState, { blankGloss }),
-        ext: 'md'
+        ext: 'md',
+        disabled: false,
+        notice: '',
+        isError: false
       };
     case 'latexGb4e':
       return {
         text: exportToLatex(docState, 'gb4e', { blankGloss, smallCaps }),
-        ext: 'tex'
+        ext: 'tex',
+        disabled: false,
+        notice: '',
+        isError: false
       };
     case 'latexExpex':
       return {
         text: exportToLatex(docState, 'expex', { blankGloss, smallCaps }),
-        ext: 'tex'
+        ext: 'tex',
+        disabled: false,
+        notice: '',
+        isError: false
       };
+    case 'textgrid': {
+      const result = exportToTextGrid(docState, {
+        blankGloss,
+        audioDuration: getAudioDuration()
+      });
+      if (result.exportedCount === 0) {
+        return {
+          text: '',
+          ext: 'TextGrid',
+          disabled: true,
+          notice:
+            result.warnings[0] ||
+            '有効なタイムスタンプが未設定のため、TextGridを出力できません。',
+          isError: true
+        };
+      }
+      const parts = [];
+      if (result.skippedCount > 0) {
+        parts.push(`未設定・不正・完全重複のため ${result.skippedCount} 件を除外`);
+      }
+      if (result.adjustedCount > 0) {
+        parts.push(`重複区間 ${result.adjustedCount} 件の開始時刻を調整`);
+      }
+      return {
+        text: result.text,
+        ext: 'TextGrid',
+        disabled: false,
+        notice:
+          parts.length > 0
+            ? `TextGrid出力対象: ${result.exportedCount} 件（${parts.join('、')}）`
+            : '',
+        isError: false
+      };
+    }
     default:
       return {
         text: exportToWordText(docState, { blankGloss }),
-        ext: 'txt'
+        ext: 'txt',
+        disabled: false,
+        notice: '',
+        isError: false
       };
   }
 }
 
 function refreshOutputPreview() {
-  outputPreviewEl.value = getExportContent().text;
+  const res = getExportContent();
+  outputPreviewEl.value = res.text;
+  btnCopyOutputEl.disabled = res.disabled;
+  btnDownloadOutputEl.disabled = res.disabled;
+  if (res.notice) {
+    outputNoticeEl.textContent = res.notice;
+    outputNoticeEl.classList.toggle('is-error', res.isError);
+    outputNoticeEl.classList.remove('hidden');
+  } else {
+    outputNoticeEl.textContent = '';
+    outputNoticeEl.classList.remove('is-error');
+    outputNoticeEl.classList.add('hidden');
+  }
 }
 
 function downloadBlob(filename, content, mime = 'text/plain;charset=utf-8') {
@@ -811,6 +879,11 @@ audioPlayer.addEventListener('timeupdate', () => {
 audioPlayer.addEventListener('pause', () => {
   segmentEndSec = null;
 });
+audioPlayer.addEventListener('loadedmetadata', () => {
+  if (!bottomPanelEl.classList.contains('hidden')) {
+    refreshOutputPreview();
+  }
+});
 document.getElementById('btnPlayPause').addEventListener('click', () => {
   segmentEndSec = null;
   if (audioPlayer.paused) audioPlayer.play();
@@ -830,15 +903,18 @@ document.getElementById('playbackRate').addEventListener('change', (e) => {
   el.addEventListener('change', refreshOutputPreview);
 });
 
-document.getElementById('btnCopyOutput').addEventListener('click', async () => {
+btnCopyOutputEl.addEventListener('click', async () => {
   refreshOutputPreview();
+  if (btnCopyOutputEl.disabled || !outputPreviewEl.value) return;
   await navigator.clipboard.writeText(outputPreviewEl.value);
 });
 
-document.getElementById('btnDownloadOutput').addEventListener('click', () => {
-  const { text, ext } = getExportContent();
+btnDownloadOutputEl.addEventListener('click', () => {
+  const res = getExportContent();
+  refreshOutputPreview();
+  if (res.disabled || !res.text) return;
   const base = currentFileName.replace(/\.(gloss\.)?json$/i, '') || 'gloss';
-  downloadBlob(`${base}.${ext}`, text);
+  downloadBlob(`${base}.${res.ext}`, res.text, 'text/plain;charset=utf-8');
 });
 
 window.addEventListener('keydown', (e) => {

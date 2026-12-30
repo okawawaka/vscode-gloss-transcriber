@@ -1,4 +1,11 @@
-import { ExportOptions, GlossDocument, GlossEntry, GlossToken } from './types';
+import {
+  ExportOptions,
+  GlossDocument,
+  GlossEntry,
+  GlossToken,
+  TextGridExportOptions,
+  TextGridResult
+} from './types';
 
 const ASCII_TO_IPA_RULES: ReadonlyArray<[RegExp, string]> = [
   [/ng/g, 'ŋ'],
@@ -255,4 +262,204 @@ export function exportToLatex(
   }
 
   return lines.join('\n').trimEnd() + '\n';
+}
+
+function escapePraatText(text: string): string {
+  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/"/g, '""');
+}
+
+function formatPraatNumber(value: number): string {
+  const rounded = Number(value.toFixed(6));
+  return Object.is(rounded, -0) ? '0' : String(rounded);
+}
+
+interface ValidatedSegment {
+  entry: GlossEntry;
+  start: number;
+  end: number;
+}
+
+/**
+ * Exports a GlossDocument to Praat ooTextFile TextGrid format (long text, LF).
+ * Validates timestamps, skips invalid/un-timed entries, sorts and resolves overlaps,
+ * and fills gaps with empty intervals.
+ */
+export function exportToTextGrid(
+  doc: GlossDocument,
+  options: TextGridExportOptions = {}
+): TextGridResult {
+  const validCandidates: ValidatedSegment[] = [];
+  const skippedReasons: string[] = [];
+  const warnings: string[] = [];
+  let skippedCount = 0;
+  let adjustedCount = 0;
+
+  for (const entry of doc.entries) {
+    const startRaw = entry.startSec;
+    const endRaw = entry.endSec;
+    const hasStart = startRaw !== undefined && startRaw !== null;
+    const hasEnd = endRaw !== undefined && endRaw !== null;
+
+    if (!hasStart && !hasEnd) {
+      skippedCount++;
+      skippedReasons.push(`文#${entry.id}: タイムスタンプ未設定`);
+      continue;
+    }
+    if (
+      typeof startRaw !== 'number' ||
+      typeof endRaw !== 'number' ||
+      !Number.isFinite(startRaw) ||
+      !Number.isFinite(endRaw)
+    ) {
+      skippedCount++;
+      skippedReasons.push(`文#${entry.id}: タイムスタンプが数値ではないか欠落しています`);
+      continue;
+    }
+    if (startRaw < 0 || endRaw < 0) {
+      skippedCount++;
+      skippedReasons.push(`文#${entry.id}: 負のタイムスタンプ (${startRaw}s - ${endRaw}s)`);
+      continue;
+    }
+    if (startRaw >= endRaw) {
+      skippedCount++;
+      skippedReasons.push(`文#${entry.id}: 開始時刻が終了時刻以上 (${startRaw}s >= ${endRaw}s)`);
+      continue;
+    }
+
+    validCandidates.push({ entry, start: startRaw, end: endRaw });
+  }
+
+  if (validCandidates.length === 0) {
+    warnings.push('有効なタイムスタンプが設定された文がないため、TextGridを出力できません。');
+    return {
+      text: '',
+      exportedCount: 0,
+      skippedCount,
+      skippedReasons,
+      adjustedCount: 0,
+      warnings,
+      xmin: 0,
+      xmax: 0,
+      tiers: []
+    };
+  }
+
+  validCandidates.sort((a, b) => a.start - b.start || a.end - b.end);
+
+  const segments: ValidatedSegment[] = [];
+  let prevEnd = 0;
+
+  for (const seg of validCandidates) {
+    let start = seg.start;
+    const end = seg.end;
+
+    if (segments.length > 0 && start < prevEnd) {
+      if (end <= prevEnd) {
+        skippedCount++;
+        const reason = `文#${seg.entry.id}: 前の区間と完全に重複しているため除外 (${start}s - ${end}s)`;
+        skippedReasons.push(reason);
+        warnings.push(reason);
+        continue;
+      }
+      adjustedCount++;
+      warnings.push(
+        `文#${seg.entry.id}: 前の区間と重複しているため開始時刻を ${formatPraatNumber(start)}s → ${formatPraatNumber(prevEnd)}s に調整しました`
+      );
+      start = prevEnd;
+    }
+
+    segments.push({ entry: seg.entry, start, end });
+    prevEnd = end;
+  }
+
+  if (skippedCount > 0) {
+    warnings.unshift(`タイムスタンプ未設定または不正のため ${skippedCount} 件の文を除外しました。`);
+  }
+
+  const xmin = 0;
+  const lastEnd = segments[segments.length - 1].end;
+  const hasValidDuration =
+    typeof options.audioDuration === 'number' &&
+    Number.isFinite(options.audioDuration) &&
+    options.audioDuration > 0;
+  const xmax = hasValidDuration ? Math.max(options.audioDuration as number, lastEnd) : lastEnd;
+
+  const hasNotes = segments.some((s) => (s.entry.notes ?? '').trim().length > 0);
+  const tierDefs: Array<{ name: string; getText: (e: GlossEntry) => string }> = [
+    {
+      name: 'source',
+      getText: (e) => e.tokens.map((t) => t.surface).join(' ').trim()
+    },
+    {
+      name: 'gloss',
+      getText: (e) => (options.blankGloss ? '' : e.tokens.map((t) => t.gloss).join(' ').trim())
+    },
+    {
+      name: 'translation',
+      getText: (e) => (options.blankGloss ? '' : (e.translation ?? '').trim())
+    }
+  ];
+  if (hasNotes) {
+    tierDefs.push({
+      name: 'notes',
+      getText: (e) => (e.notes ?? '').trim()
+    });
+  }
+
+  const lines: string[] = [
+    'File type = "ooTextFile"',
+    'Object class = "TextGrid"',
+    '',
+    `xmin = ${formatPraatNumber(xmin)}`,
+    `xmax = ${formatPraatNumber(xmax)}`,
+    'tiers? <exists>',
+    `size = ${tierDefs.length}`,
+    'item []:'
+  ];
+
+  tierDefs.forEach((tier, tierIdx) => {
+    const intervals: Array<{ xmin: number; xmax: number; text: string }> = [];
+    let cursor = xmin;
+
+    for (const seg of segments) {
+      if (seg.start > cursor) {
+        intervals.push({ xmin: cursor, xmax: seg.start, text: '' });
+      }
+      intervals.push({
+        xmin: seg.start,
+        xmax: seg.end,
+        text: tier.getText(seg.entry)
+      });
+      cursor = seg.end;
+    }
+    if (xmax > cursor) {
+      intervals.push({ xmin: cursor, xmax, text: '' });
+    }
+
+    lines.push(`    item [${tierIdx + 1}]:`);
+    lines.push('        class = "IntervalTier"');
+    lines.push(`        name = "${escapePraatText(tier.name)}"`);
+    lines.push(`        xmin = ${formatPraatNumber(xmin)}`);
+    lines.push(`        xmax = ${formatPraatNumber(xmax)}`);
+    lines.push(`        intervals: size = ${intervals.length}`);
+
+    intervals.forEach((iv, ivIdx) => {
+      lines.push(`        intervals [${ivIdx + 1}]:`);
+      lines.push(`            xmin = ${formatPraatNumber(iv.xmin)}`);
+      lines.push(`            xmax = ${formatPraatNumber(iv.xmax)}`);
+      lines.push(`            text = "${escapePraatText(iv.text)}"`);
+    });
+  });
+
+  return {
+    text: lines.join('\n') + '\n',
+    exportedCount: segments.length,
+    skippedCount,
+    skippedReasons,
+    adjustedCount,
+    warnings,
+    xmin,
+    xmax,
+    tiers: tierDefs.map((t) => t.name)
+  };
 }

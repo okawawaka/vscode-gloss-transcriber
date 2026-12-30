@@ -111,6 +111,27 @@ body {
   border-color: var(--accent);
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: transparent;
+}
+
+.export-notice {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(204, 167, 0, 0.14);
+  border: 1px solid rgba(204, 167, 0, 0.6);
+  color: var(--fg);
+}
+
+.export-notice.is-error {
+  background: rgba(244, 135, 113, 0.14);
+  border-color: rgba(244, 135, 113, 0.65);
+}
+
 .btn-primary {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-fg);

@@ -93,6 +93,110 @@
   const lgrSearchInputEl = document.getElementById('lgrSearchInput');
   const lgrAbbrGridEl = document.getElementById('lgrAbbrGrid');
   const lexiconPopupEl = document.getElementById('lexiconPopup');
+  const exportFormatEl = document.getElementById('exportFormat');
+  const exportSourceOnlyEl = document.getElementById('exportSourceOnly');
+  const exportSmallCapsEl = document.getElementById('exportSmallCaps');
+  const btnCopyExportEl = document.getElementById('btnCopyExport');
+  const btnDownloadExportEl = document.getElementById('btnDownloadExport');
+  const btnExportEl = document.getElementById('btnExport');
+  const exportNoticeEl = document.getElementById('exportNotice');
+
+  function getAudioDuration() {
+    return Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
+      ? audioPlayer.duration
+      : undefined;
+  }
+
+  function inspectTextGridTimestamps(entries) {
+    const valid = [];
+    let skipped = 0;
+    let adjusted = 0;
+
+    for (const entry of entries || []) {
+      const s = entry.startSec;
+      const e = entry.endSec;
+      if (
+        typeof s !== 'number' ||
+        typeof e !== 'number' ||
+        !Number.isFinite(s) ||
+        !Number.isFinite(e) ||
+        s < 0 ||
+        e < 0 ||
+        s >= e
+      ) {
+        skipped++;
+        continue;
+      }
+      valid.push({ start: s, end: e });
+    }
+
+    if (valid.length === 0) {
+      return { exportedCount: 0, skippedCount: skipped, adjustedCount: 0 };
+    }
+
+    valid.sort((a, b) => a.start - b.start || a.end - b.end);
+    let prevEnd = 0;
+    let exported = 0;
+    for (const seg of valid) {
+      if (exported > 0 && seg.start < prevEnd) {
+        if (seg.end <= prevEnd) {
+          skipped++;
+          continue;
+        }
+        adjusted++;
+      }
+      exported++;
+      prevEnd = seg.end;
+    }
+
+    return { exportedCount: exported, skippedCount: skipped, adjustedCount: adjusted };
+  }
+
+  function updateExportUiState() {
+    const isTextGrid = exportFormatEl.value === 'textgrid';
+    if (!isTextGrid) {
+      btnCopyExportEl.disabled = false;
+      btnDownloadExportEl.disabled = false;
+      btnExportEl.disabled = false;
+      exportNoticeEl.classList.add('hidden');
+      exportNoticeEl.classList.remove('is-error');
+      exportNoticeEl.textContent = '';
+      return;
+    }
+
+    const stats = inspectTextGridTimestamps(docState.entries);
+    if (stats.exportedCount === 0) {
+      btnCopyExportEl.disabled = true;
+      btnDownloadExportEl.disabled = true;
+      btnExportEl.disabled = true;
+      exportNoticeEl.textContent =
+        '有効なタイムスタンプが未設定のため、TextGridを出力できません。';
+      exportNoticeEl.classList.add('is-error');
+      exportNoticeEl.classList.remove('hidden');
+      return;
+    }
+
+    btnCopyExportEl.disabled = false;
+    btnDownloadExportEl.disabled = false;
+    btnExportEl.disabled = false;
+
+    const parts = [];
+    if (stats.skippedCount > 0) {
+      parts.push(`未設定・不正・完全重複のため ${stats.skippedCount} 件を除外`);
+    }
+    if (stats.adjustedCount > 0) {
+      parts.push(`重複区間 ${stats.adjustedCount} 件の開始時刻を調整`);
+    }
+    if (parts.length > 0) {
+      exportNoticeEl.textContent = `TextGrid出力対象: ${stats.exportedCount} 件（${parts.join('、')}）`;
+      exportNoticeEl.classList.remove('is-error');
+      exportNoticeEl.classList.remove('hidden');
+    } else {
+      exportNoticeEl.textContent = '';
+      exportNoticeEl.classList.remove('is-error');
+      exportNoticeEl.classList.add('hidden');
+    }
+  }
 
   function scheduleSave() {
     if (saveTimer) {
@@ -520,6 +624,8 @@
       card.appendChild(linesBox);
       entriesContainer.appendChild(card);
     });
+
+    updateExportUiState();
   }
 
   docTitleEl.addEventListener('input', () => {
@@ -623,12 +729,27 @@
     scheduleSave();
   });
 
-  document.getElementById('btnExport').addEventListener('click', () => {
-    const format = document.getElementById('exportFormat').value;
-    const sourceOnly = document.getElementById('exportSourceOnly').checked;
-    const smallCaps = document.getElementById('exportSmallCaps').checked;
-    vscode.postMessage({ type: 'exportFile', format, sourceOnly, smallCaps });
-  });
+  function sendExportMessage(type) {
+    const format = exportFormatEl.value;
+    if (format === 'textgrid' && inspectTextGridTimestamps(docState.entries).exportedCount === 0) {
+      updateExportUiState();
+      return;
+    }
+    const sourceOnly = exportSourceOnlyEl.checked;
+    const smallCaps = exportSmallCapsEl.checked;
+    vscode.postMessage({
+      type,
+      format,
+      sourceOnly,
+      smallCaps,
+      audioDuration: getAudioDuration()
+    });
+  }
+
+  exportFormatEl.addEventListener('change', updateExportUiState);
+  btnCopyExportEl.addEventListener('click', () => sendExportMessage('copyExport'));
+  btnDownloadExportEl.addEventListener('click', () => sendExportMessage('downloadExport'));
+  btnExportEl.addEventListener('click', () => sendExportMessage('exportFile'));
 
   window.addEventListener('keydown', (e) => {
     if (!toggleAudioModeEl.checked) {
